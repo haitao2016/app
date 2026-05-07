@@ -59,6 +59,8 @@ class SaveRequest(BaseModel):
     faction_rep: Optional[int] = 0
     alliance_id: Optional[str] = None
     clones: Optional[List[str]] = None
+    shop_items: Optional[List[str]] = None
+    online_win: Optional[bool] = False
 
 
 class AllianceCreate(BaseModel):
@@ -115,6 +117,7 @@ async def save_game(req: SaveRequest):
         "completed_quests": req.completed_quests or [],
         "bosses_killed": req.bosses_killed or [],
         "clones": req.clones or [],
+        "shop_items": req.shop_items or [],
         "updated_at": datetime.now(timezone.utc).isoformat(),
     }
     await db.saves.update_one({"player_id": pid}, {"$set": doc}, upsert=True)
