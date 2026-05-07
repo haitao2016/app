@@ -51,6 +51,30 @@ class SaveRequest(BaseModel):
     pvpMode: Optional[bool] = False
     pvp_win: Optional[bool] = False
     pvp_kills: Optional[int] = 0
+    faction_rep: Optional[int] = 0
+    alliance_id: Optional[str] = None
+    clones: Optional[List[str]] = None
+
+
+class AllianceCreate(BaseModel):
+    name: str
+    motto: Optional[str] = ""
+    faction: Optional[str] = None
+    founder_id: str
+    founder_name: str
+
+
+class AllianceJoin(BaseModel):
+    player_id: str
+    player_name: str
+
+
+class AllianceContribute(BaseModel):
+    player_id: str
+    player_name: str
+    metal: int = 0
+    energy: int = 0
+    blueprint: int = 0
 
 
 class LeaderboardEntry(BaseModel):
@@ -81,12 +105,87 @@ async def save_game(req: SaveRequest):
         "unlocked_tech": req.unlocked_tech,
         "season_completed": req.season_completed,
         "faction": req.faction,
+        "faction_rep": req.faction_rep or 0,
+        "alliance_id": req.alliance_id,
         "completed_quests": req.completed_quests or [],
         "bosses_killed": req.bosses_killed or [],
+        "clones": req.clones or [],
         "updated_at": datetime.now(timezone.utc).isoformat(),
     }
     await db.saves.update_one({"player_id": pid}, {"$set": doc}, upsert=True)
     return {"player_id": pid, "saved": True}
+
+
+# ---------- Alliance Endpoints ----------
+@api_router.get("/alliances")
+async def list_alliances():
+    rows = await db.alliances.find({}, {"_id": 0}).sort("total_contribution", -1).to_list(50)
+    return rows
+
+
+@api_router.post("/alliances")
+async def create_alliance(req: AllianceCreate):
+    aid = str(uuid.uuid4())
+    doc = {
+        "id": aid,
+        "name": req.name,
+        "motto": req.motto or "",
+        "faction": req.faction,
+        "founder_id": req.founder_id,
+        "founder_name": req.founder_name,
+        "members": [{"id": req.founder_id, "name": req.founder_name, "contribution": 0}],
+        "total_contribution": 0,
+        "created_at": datetime.now(timezone.utc).isoformat(),
+    }
+    await db.alliances.insert_one(doc)
+    doc.pop("_id", None)
+    return doc
+
+
+@api_router.get("/alliances/{aid}")
+async def get_alliance(aid: str):
+    doc = await db.alliances.find_one({"id": aid}, {"_id": 0})
+    if not doc:
+        raise HTTPException(status_code=404, detail="Alliance not found")
+    # sort members by contribution desc
+    doc["members"] = sorted(doc.get("members", []), key=lambda m: m.get("contribution", 0), reverse=True)
+    return doc
+
+
+@api_router.post("/alliances/{aid}/join")
+async def join_alliance(aid: str, req: AllianceJoin):
+    doc = await db.alliances.find_one({"id": aid})
+    if not doc:
+        raise HTTPException(status_code=404, detail="Alliance not found")
+    members = doc.get("members", [])
+    if any(m.get("id") == req.player_id for m in members):
+        return {"joined": True, "alliance_id": aid}
+    if len(members) >= 50:
+        raise HTTPException(status_code=400, detail="Alliance is full (max 50)")
+    members.append({"id": req.player_id, "name": req.player_name, "contribution": 0})
+    await db.alliances.update_one({"id": aid}, {"$set": {"members": members}})
+    return {"joined": True, "alliance_id": aid}
+
+
+@api_router.post("/alliances/{aid}/contribute")
+async def contribute_alliance(aid: str, req: AllianceContribute):
+    doc = await db.alliances.find_one({"id": aid})
+    if not doc:
+        raise HTTPException(status_code=404, detail="Alliance not found")
+    members = doc.get("members", [])
+    found = False
+    contribution_value = req.metal + req.energy * 2 + req.blueprint * 10
+    for m in members:
+        if m.get("id") == req.player_id:
+            m["contribution"] = m.get("contribution", 0) + contribution_value
+            m["name"] = req.player_name
+            found = True
+            break
+    if not found:
+        raise HTTPException(status_code=400, detail="Not a member")
+    total = sum(m.get("contribution", 0) for m in members)
+    await db.alliances.update_one({"id": aid}, {"$set": {"members": members, "total_contribution": total}})
+    return {"contributed": contribution_value, "total": total}
 
 
 @api_router.get("/game/load/{player_id}")

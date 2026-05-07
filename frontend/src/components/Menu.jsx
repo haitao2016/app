@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 
-export default function Menu({ saveData, onNewGame, onContinue, onLeaderboard, onPvP }) {
+export default function Menu({ saveData, onNewGame, onContinue, onLeaderboard, onPvP, onRaid }) {
   const [name, setName] = useState(saveData?.name || '');
   const [err, setErr] = useState('');
 
@@ -11,15 +11,9 @@ export default function Menu({ saveData, onNewGame, onContinue, onLeaderboard, o
     return n;
   };
 
-  const handleStart = () => {
-    const n = validate();
-    if (n) onNewGame(n);
-  };
-
-  const handlePvP = () => {
-    const n = validate();
-    if (n) onPvP(n);
-  };
+  const handleStart = () => { const n = validate(); if (n) onNewGame(n); };
+  const handlePvP = () => { const n = validate(); if (n) onPvP(n); };
+  const handleRaid = () => { const n = validate(); if (n) onRaid(n); };
 
   return (
     <div className="menu-wrap">
@@ -54,17 +48,21 @@ export default function Menu({ saveData, onNewGame, onContinue, onLeaderboard, o
           </button>
         )}
 
+        <button className="btn-neon" style={{ borderColor: '#ffb84d', color: '#ffb84d' }} data-testid="raid-btn" onClick={handleRaid}>
+          远 古 守 卫 副 本
+        </button>
+
         <button className="btn-neon" style={{ borderColor: '#ff3a5c', color: '#ff3a5c' }} data-testid="pvp-btn" onClick={handlePvP}>
           异 步 突 袭 · PvP
         </button>
 
         <button className="btn-neon amber" data-testid="leaderboard-btn" onClick={onLeaderboard}>
-          英 雄 名 录
+          英 雄 名 录 · 战 神 墙
         </button>
       </div>
 
-      <div style={{ position: 'absolute', bottom: 16, color: 'var(--text-dim)', fontSize: 10, letterSpacing: '0.2em', textAlign: 'center', width: '100%' }}>
-        WASD 移动 · 鼠标瞄准/自动开火 · E 劫持 · T 科技 · Q 任务 · J 交易 · B 建造 · M 方舟
+      <div style={{ position: 'absolute', bottom: 16, color: 'var(--text-dim)', fontSize: 10, letterSpacing: '0.18em', textAlign: 'center', width: '100%' }}>
+        WASD 移动 · 鼠标瞄准/自动开火 · E 劫持 · T 科技 · Q 任务 · J 交易 · B 建造 · L 同盟 · M 方舟
       </div>
     </div>
   );

@@ -4,15 +4,18 @@ import { Game } from '../game/Game';
 import { getTech } from '../game/tech';
 import { QUESTS } from '../game/quests';
 import { getFaction } from '../game/factions';
+import { getFactionQuests, checkFactionQuest } from '../game/reputation';
+import * as SFX from '../game/audio';
 import TechTree from './TechTree';
 import QuestLog from './QuestLog';
 import AllianceModal from './AllianceModal';
 import TradeCenter from './TradeCenter';
+import AllianceCenter from './AllianceCenter';
 import MobileControls, { isTouchDevice } from './MobileControls';
 
 const API = `${process.env.REACT_APP_BACKEND_URL}/api`;
 
-export default function GameView({ name, initialSave, playerId, setPlayerId, onSeasonEnd, onSavePersist, onExitToMenu, pvpMode, pvpOpponent }) {
+export default function GameView({ name, initialSave, playerId, setPlayerId, onSeasonEnd, onSavePersist, onExitToMenu, pvpMode, pvpOpponent, raidMode, raidDef }) {
   const canvasRef = useRef(null);
   const gameRef = useRef(null);
   const [hud, setHud] = useState({
@@ -23,25 +26,35 @@ export default function GameView({ name, initialSave, playerId, setPlayerId, onS
     ownedTech: ['w1'],
     relayCount: 0, relayMax: 3,
     bossesKilled: [],
-    pvpMode: false, pvpTimer: 300, pvpKills: 0,
+    pvpMode: false, raidMode: false, pvpTimer: 300, pvpKills: 0,
     inRelayAura: false,
+    factionRep: 0,
+    cloneCount: 0, cloneMax: 3,
+    lifetimeStats: {},
   });
   const [techOpen, setTechOpen] = useState(false);
   const [questOpen, setQuestOpen] = useState(false);
   const [tradeOpen, setTradeOpen] = useState(false);
+  const [allianceOpen, setAllianceOpen] = useState(false);
+  const [muted, setMuted] = useState(false);
+  const isInstance = pvpMode || raidMode;
 
-  // Faction & quests stored in saveData; if PvP we still need a faction or null
   const [factionId, setFactionId] = useState(initialSave?.faction || null);
-  const [allianceModalOpen, setAllianceModalOpen] = useState(!pvpMode && !initialSave?.faction);
+  const [allianceModalOpen, setAllianceModalOpen] = useState(!isInstance && !initialSave?.faction);
+  const [allianceId, setAllianceId] = useState(initialSave?.alliance_id || null);
   const [completedQuests, setCompletedQuests] = useState(initialSave?.completed_quests || []);
+  const [tradeVolume, setTradeVolume] = useState(0);
   const [touch, setTouch] = useState(false);
 
   useEffect(() => { setTouch(isTouchDevice()); }, []);
 
   useEffect(() => {
-    if (allianceModalOpen) return; // wait for faction selection (non-pvp)
+    if (allianceModalOpen) return;
     const canvas = canvasRef.current;
     if (!canvas) return;
+
+    SFX.resumeAudio();
+    SFX.startBGM();
 
     const onResize = () => gameRef.current && gameRef.current.resize();
     window.addEventListener('resize', onResize);
@@ -49,26 +62,30 @@ export default function GameView({ name, initialSave, playerId, setPlayerId, onS
     const game = new Game(canvas, {
       name,
       ownedTech: initialSave?.unlocked_tech || ['w1'],
-      factionId: pvpMode ? null : factionId,
+      factionId: isInstance ? null : factionId,
       pvpMode,
       pvpOpponent,
-      initial: initialSave && !pvpMode ? {
+      raidMode,
+      raidDef,
+      initial: initialSave && !isInstance ? {
         day: initialSave.day,
         score: initialSave.score,
         resources: initialSave.resources,
         completedQuests: initialSave.completed_quests || [],
         bossesKilled: initialSave.bosses_killed || [],
+        factionRep: initialSave.faction_rep || 0,
+        kills: initialSave.lifetime_kills || 0,
+        hijacks: initialSave.lifetime_hijacks || 0,
+        relayBuilt: initialSave.lifetime_relay_built || 0,
+        tradeVolume: initialSave.lifetime_trade || 0,
       } : null,
       onUpdate: (state) => {
         setHud(state);
-        // Quest auto-check
-        if (!pvpMode) checkQuests(state);
+        if (!isInstance) checkQuests(state);
       },
-      onEvent: (ev) => {
-        // could log events; no-op for now
-      },
+      onEvent: (ev) => { /* future */ },
       onSeasonEnd: async (info) => {
-        const isVictory = !info?.died && !info?.pvpWin && !info?.pvpLose;
+        const isVictory = !info?.died && !info?.pvpWin && !info?.pvpLose && !info?.raidWin;
         const final = {
           name,
           day: gameRef.current.day,
@@ -76,22 +93,28 @@ export default function GameView({ name, initialSave, playerId, setPlayerId, onS
           score: gameRef.current.score,
           resources: gameRef.current.resources,
           unlocked_tech: gameRef.current.owned,
-          season_completed: !pvpMode && (gameRef.current.bossesKilled.includes('eye') || isVictory),
+          season_completed: !isInstance && (gameRef.current.bossesKilled.includes('eye') || isVictory),
           died: !!info?.died,
           pvpMode: !!pvpMode,
+          raidMode: !!raidMode,
           pvp_win: !!info?.pvpWin,
+          raid_win: !!info?.raidWin,
           pvp_kills: gameRef.current.pvpKills || 0,
           faction: factionId,
+          faction_rep: gameRef.current.factionRep || 0,
+          alliance_id: allianceId,
           completed_quests: completedQuests,
           bosses_killed: gameRef.current.bossesKilled,
+          clones: (gameRef.current.clones || []).map(c => c.kind),
         };
         try {
-          if (!pvpMode) {
+          if (!isInstance) {
             const saveRes = await axios.post(`${API}/game/save`, { player_id: playerId || undefined, ...final });
             if (saveRes.data?.player_id) setPlayerId(saveRes.data.player_id);
           }
           await axios.post(`${API}/leaderboard`, { player_id: playerId || undefined, ...final });
         } catch (e) { console.error('submit failed', e); }
+        SFX.stopBGM();
         onSeasonEnd(final);
       },
     });
@@ -99,33 +122,33 @@ export default function GameView({ name, initialSave, playerId, setPlayerId, onS
     gameRef.current = game;
     game.start();
 
-    // Hotkeys
     const onKey = (e) => {
       if (allianceModalOpen) return;
       const k = e.key.toLowerCase();
       if (k === 't') setTechOpen((v) => !v);
       if (k === 'q') setQuestOpen((v) => !v);
-      if (k === 'j') setTradeOpen((v) => !v);
-      if (k === 'b' && !techOpen && !questOpen && !tradeOpen) {
+      if (k === 'j' && !isInstance) setTradeOpen((v) => !v);
+      if (k === 'l' && !isInstance) setAllianceOpen((v) => !v);
+      if (k === 'b' && !techOpen && !questOpen && !tradeOpen && !allianceOpen) {
         gameRef.current && gameRef.current.buildRelayStation();
       }
-      if (k === 'm') {
+      if (k === 'm' && !isInstance) {
         const g = gameRef.current;
-        if (g && !pvpMode) {
+        if (g) {
           const save = buildSave(g);
           axios.post(`${API}/game/save`, { player_id: playerId || undefined, ...save })
             .then(r => { if (r.data?.player_id) setPlayerId(r.data.player_id); })
             .catch(() => {});
           onSavePersist(save);
         }
+        SFX.stopBGM();
         onExitToMenu();
       }
     };
     window.addEventListener('keydown', onKey);
 
-    // Auto-save (only main season)
     let saveInt = null;
-    if (!pvpMode) {
+    if (!isInstance) {
       saveInt = setInterval(() => {
         const g = gameRef.current;
         if (!g) return;
@@ -141,6 +164,7 @@ export default function GameView({ name, initialSave, playerId, setPlayerId, onS
       window.removeEventListener('resize', onResize);
       window.removeEventListener('keydown', onKey);
       if (saveInt) clearInterval(saveInt);
+      SFX.stopBGM();
       game.stop();
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -155,8 +179,11 @@ export default function GameView({ name, initialSave, playerId, setPlayerId, onS
     unlocked_tech: g.owned,
     season_completed: false,
     faction: factionId,
+    faction_rep: g.factionRep || 0,
+    alliance_id: allianceId,
     completed_quests: completedQuests,
     bosses_killed: g.bossesKilled,
+    clones: (g.clones || []).map(c => c.kind),
   });
 
   const checkQuests = (state) => {
@@ -165,12 +192,19 @@ export default function GameView({ name, initialSave, playerId, setPlayerId, onS
       bossesKilled: state.bossesKilled,
       relayCount: state.relayCount,
       aiCoreLevel: state.aiCoreLevel,
+      score: state.score,
+      ownedTech: state.ownedTech,
+      kills: state.lifetimeStats?.kills || 0,
+      hijacks: state.lifetimeStats?.hijacks || 0,
+      relayBuilt: state.lifetimeStats?.relayBuilt || 0,
+      tradeVolume,
+      cloneCount: state.lifetimeStats?.cloneCount || 0,
     };
+    // Main story quests
     for (const q of QUESTS) {
       if (completedQuests.includes(q.id)) continue;
       if (state.day < q.days[0]) continue;
       if (q.check(ctx)) {
-        // Award reward
         const g = gameRef.current;
         if (g) {
           for (const [k, v] of Object.entries(q.reward)) {
@@ -178,9 +212,31 @@ export default function GameView({ name, initialSave, playerId, setPlayerId, onS
             else g.resources[k] = (g.resources[k] || 0) + v;
           }
           g.toast(`★ 章节完成: ${q.name}`, '#ffb84d');
+          SFX.sfxLevelUp();
         }
         setCompletedQuests((prev) => [...prev, q.id]);
-        break; // one per frame
+        return;
+      }
+    }
+    // Faction quests (require faction + day >= 4)
+    if (factionId && state.day >= 4) {
+      const fqs = getFactionQuests(factionId);
+      for (const q of fqs) {
+        if (completedQuests.includes(q.id)) continue;
+        if (checkFactionQuest(q, ctx)) {
+          const g = gameRef.current;
+          if (g) {
+            for (const [k, v] of Object.entries(q.reward)) {
+              if (k === 'score') g.score += v;
+              else g.resources[k] = (g.resources[k] || 0) + v;
+            }
+            g.factionRep = (g.factionRep || 0) + q.rep;
+            g.toast(`★ 阵营任务完成: ${q.name} +${q.rep} 声望`, '#ffb84d');
+            SFX.sfxLevelUp();
+          }
+          setCompletedQuests((prev) => [...prev, q.id]);
+          return;
+        }
       }
     }
   };
@@ -195,6 +251,7 @@ export default function GameView({ name, initialSave, playerId, setPlayerId, onS
       const tech = getTech(techId);
       for (const k of Object.keys(tech.cost)) g.resources[k] -= tech.cost[k];
       g.toast(`已解锁 ${tech.name}`, '#ffb84d');
+      SFX.sfxLevelUp();
       setHud((h) => ({ ...h, ownedTech: [...g.owned], resources: { ...g.resources } }));
     }
   };
@@ -206,17 +263,40 @@ export default function GameView({ name, initialSave, playerId, setPlayerId, onS
       g.resources.energy -= op.buy.costEnergy;
       g.resources[op.buy.resource] = (g.resources[op.buy.resource] || 0) + op.buy.qty;
       g.toast(`买入 ${op.buy.qty} · -${op.buy.costEnergy} 能源`, '#ffb84d');
+      g.stats_lifetime.tradeVolume = (g.stats_lifetime.tradeVolume || 0) + op.buy.qty;
+      setTradeVolume(v => v + op.buy.qty);
+      SFX.sfxClick();
     }
     if (op.sell) {
       g.resources[op.sell.resource] -= op.sell.qty;
       g.resources.energy += op.sell.gainEnergy;
       g.toast(`卖出 ${op.sell.qty} · +${op.sell.gainEnergy} 能源`, '#ffb84d');
+      g.stats_lifetime.tradeVolume = (g.stats_lifetime.tradeVolume || 0) + op.sell.qty;
+      setTradeVolume(v => v + op.sell.qty);
+      SFX.sfxClick();
     }
+  };
+
+  const handleAllianceContribute = (q) => {
+    const g = gameRef.current;
+    if (!g) return;
+    if (q.metal) g.resources.metal -= q.metal;
+    if (q.energy) g.resources.energy -= q.energy;
+    if (q.blueprint) g.resources.blueprint -= q.blueprint;
+    g.toast('联盟贡献已记录', '#00f0ff');
+    SFX.sfxRelay();
   };
 
   const onChooseFaction = (fid) => {
     setFactionId(fid);
     setAllianceModalOpen(false);
+    SFX.sfxLevelUp();
+  };
+
+  const toggleMute = () => {
+    const next = !muted;
+    setMuted(next);
+    SFX.setMuted(next);
   };
 
   const zoneLabel = {
@@ -228,19 +308,30 @@ export default function GameView({ name, initialSave, playerId, setPlayerId, onS
   const faction = factionId ? getFaction(factionId) : null;
   const activeChapter = QUESTS.find(q => !completedQuests.includes(q.id) && hud.day >= q.days[0]);
 
+  const fireBtn = (label, onPress, color, testid) => (
+    <button data-testid={testid} onClick={onPress} className="btn-neon" style={{
+      borderColor: color, color, padding: '6px 10px', margin: 0, fontSize: 10,
+      letterSpacing: '0.15em', minWidth: 'auto', width: 'auto',
+    }}>{label}</button>
+  );
+
   return (
     <div className="game-wrap">
       <canvas ref={canvasRef} className="game-canvas" data-testid="game-canvas" />
 
-      {/* Alliance modal at start */}
       {allianceModalOpen && <AllianceModal onChoose={onChooseFaction} />}
 
-      {/* Top HUD */}
       {!allianceModalOpen && (
         <div className="hud-top" data-testid="hud-top">
-          {hud.pvpMode ? (
+          {hud.raidMode ? (
             <>
-              <div className="hud-pill red">突袭模式 · {pvpOpponent?.name || '?'}</div>
+              <div className="hud-pill amber" data-testid="raid-mode-label">副本 · {raidDef?.name || ''}</div>
+              <div className="hud-pill" data-testid="hud-score">分数 <span className="v">{hud.score.toLocaleString()}</span></div>
+              <div className="hud-pill" data-testid="hud-clones">克隆 <span className="v">{hud.cloneCount}/{hud.cloneMax}</span></div>
+            </>
+          ) : hud.pvpMode ? (
+            <>
+              <div className="hud-pill red">突袭 · {pvpOpponent?.name || '?'}</div>
               <div className="hud-pill amber" data-testid="pvp-timer">⏱ <span className="v">{Math.max(0, Math.ceil(hud.pvpTimer))}s</span></div>
               <div className="hud-pill" data-testid="pvp-kills">击破 <span className="v">{hud.pvpKills}</span></div>
               <div className="hud-pill" data-testid="hud-score">分数 <span className="v">{hud.score.toLocaleString()}</span></div>
@@ -250,36 +341,41 @@ export default function GameView({ name, initialSave, playerId, setPlayerId, onS
               <div className="hud-pill" data-testid="hud-day">第 <span className="v">{hud.day}</span>/30 日</div>
               <div className="hud-pill purple">AI核心 <span className="v">LV.{hud.aiCoreLevel}</span></div>
               <div className="hud-pill" data-testid="hud-score">分数 <span className="v">{hud.score.toLocaleString()}</span></div>
-              <div className="hud-pill">⛏ 金属 <span className="v">{hud.resources.metal}</span></div>
-              <div className="hud-pill amber">⚡ 能源 <span className="v">{hud.resources.energy}</span></div>
-              <div className="hud-pill" style={{ borderColor: 'rgba(255,61,240,0.5)', color: '#ff3df0' }}>
-                📜 蓝图 <span className="v">{hud.resources.blueprint}</span>
-              </div>
-              {hud.resources.ancient_key > 0 && (
-                <div className="hud-pill purple">🗝 远古密钥 <span className="v">{hud.resources.ancient_key}</span></div>
-              )}
+              <div className="hud-pill">⛏ <span className="v">{hud.resources.metal}</span></div>
+              <div className="hud-pill amber">⚡ <span className="v">{hud.resources.energy}</span></div>
+              <div className="hud-pill" style={{ borderColor: 'rgba(255,61,240,0.5)', color: '#ff3df0' }}>📜 <span className="v">{hud.resources.blueprint}</span></div>
+              {hud.resources.ancient_key > 0 && (<div className="hud-pill purple">🗝 <span className="v">{hud.resources.ancient_key}</span></div>)}
               {faction && (
                 <div className="hud-pill" data-testid="hud-faction" style={{ borderColor: faction.color, color: faction.color }}>
                   ◆ {faction.name.split(' ')[0]}
                 </div>
               )}
+              {factionId && (
+                <div className="hud-pill" data-testid="hud-rep" style={{ borderColor: '#b46cff', color: '#b46cff' }}>
+                  REP <span className="v">{hud.factionRep || 0}</span>
+                </div>
+              )}
+              {hud.cloneCount > 0 && (
+                <div className="hud-pill" data-testid="hud-clones" style={{ borderColor: '#7adfff', color: '#7adfff' }}>
+                  🤖 克隆 <span className="v">{hud.cloneCount}/{hud.cloneMax}</span>
+                </div>
+              )}
               {hud.relayCount > 0 && (
-                <div className="hud-pill" data-testid="hud-relay-count">📡 中继 <span className="v">{hud.relayCount}/{hud.relayMax}</span></div>
+                <div className="hud-pill" data-testid="hud-relay-count">📡 <span className="v">{hud.relayCount}/{hud.relayMax}</span></div>
               )}
               {hud.inRelayAura && (
-                <div className="hud-pill" style={{ borderColor: '#00f0ff', color: '#00f0ff' }}>⊕ 光环加成</div>
+                <div className="hud-pill" style={{ borderColor: '#00f0ff', color: '#00f0ff' }}>⊕ 光环</div>
               )}
             </>
           )}
         </div>
       )}
 
-      {!allianceModalOpen && !hud.pvpMode && (
+      {!allianceModalOpen && !isInstance && (
         <div className="ring-badge" data-testid="ring-badge">{zoneLabel}</div>
       )}
 
-      {/* Active chapter banner */}
-      {!allianceModalOpen && !hud.pvpMode && activeChapter && (
+      {!allianceModalOpen && !isInstance && activeChapter && (
         <div data-testid="active-chapter" style={{
           position: 'absolute', top: 110, left: 12,
           background: 'rgba(8,6,24,0.78)', border: '1px solid rgba(180,108,255,0.4)',
@@ -290,7 +386,6 @@ export default function GameView({ name, initialSave, playerId, setPlayerId, onS
         </div>
       )}
 
-      {/* Bottom HUD */}
       {!allianceModalOpen && (
         <div className="hud-bottom">
           <div className="hp-bar-wrap">
@@ -304,7 +399,7 @@ export default function GameView({ name, initialSave, playerId, setPlayerId, onS
               <div className="hp-bar"><div className="hp-fill shield" style={{ width: hud.shieldMax ? `${(hud.shield / hud.shieldMax) * 100}%` : '0%' }} /></div>
               <span style={{ color: '#fff', fontSize: 10 }}>{Math.ceil(hud.shield)}/{hud.shieldMax}</span>
             </div>
-            {!hud.pvpMode && (
+            {!isInstance && (
               <div className="hp-row">
                 <span className="lab">日程</span>
                 <div className="hp-bar"><div className="hp-fill" style={{ width: `${hud.dayProgress * 100}%`, background: 'linear-gradient(90deg, #b46cff, #ff3df0)' }} /></div>
@@ -314,56 +409,74 @@ export default function GameView({ name, initialSave, playerId, setPlayerId, onS
           {!touch && (
             <div className="hint-panel" data-testid="hud-hints">
               <span className="key">WASD</span>移动
-              <span className="key">鼠标</span>瞄准
               <span className="key">E</span>劫持
               <span className="key">T</span>科技
-              {!hud.pvpMode && <><span className="key">Q</span>任务<span className="key">J</span>交易<span className="key">B</span>建造</>}
+              {!isInstance && <><span className="key">Q</span>任务<span className="key">J</span>交易<span className="key">B</span>建造<span className="key">L</span>同盟</>}
               <span className="key">M</span>方舟
             </div>
           )}
         </div>
       )}
 
+      {/* Mute button (top-right) */}
+      <button
+        data-testid="mute-btn"
+        onClick={toggleMute}
+        title={muted ? '已静音 — 点击恢复' : '点击静音'}
+        style={{
+          position: 'absolute', top: 12, right: 12, zIndex: 25,
+          background: 'rgba(8,6,24,0.78)',
+          border: `1px solid ${muted ? 'rgba(255,58,92,0.5)' : 'rgba(0,240,255,0.5)'}`,
+          color: muted ? '#ff3a5c' : '#00f0ff',
+          width: 36, height: 36, fontSize: 16, borderRadius: 2,
+          cursor: 'pointer', fontFamily: 'inherit',
+        }}
+      >
+        {muted ? '🔇' : '🔊'}
+      </button>
+
       {techOpen && (
-        <TechTree
-          owned={hud.ownedTech}
-          resources={hud.resources}
-          onClose={() => setTechOpen(false)}
-          onUnlock={handleUnlock}
-        />
+        <TechTree owned={hud.ownedTech} resources={hud.resources} onClose={() => setTechOpen(false)} onUnlock={handleUnlock} />
       )}
 
       {questOpen && (
-        <QuestLog day={hud.day} completed={completedQuests} onClose={() => setQuestOpen(false)} />
+        <QuestLog day={hud.day} completed={completedQuests} factionId={factionId} factionRep={hud.factionRep} onClose={() => setQuestOpen(false)} />
       )}
 
       {tradeOpen && (
-        <TradeCenter
-          day={hud.day}
-          faction={faction}
+        <TradeCenter day={hud.day} faction={faction} resources={hud.resources} onTrade={handleTrade} onClose={() => setTradeOpen(false)} />
+      )}
+
+      {allianceOpen && (
+        <AllianceCenter
+          playerId={playerId}
+          playerName={name}
+          factionId={factionId}
+          allianceId={allianceId}
           resources={hud.resources}
-          onTrade={handleTrade}
-          onClose={() => setTradeOpen(false)}
+          onJoin={(aid) => setAllianceId(aid)}
+          onContribute={handleAllianceContribute}
+          onClose={() => setAllianceOpen(false)}
         />
       )}
 
-      {/* Mobile controls */}
       {touch && !allianceModalOpen && (
         <MobileControls
           game={gameRef.current}
           onTechToggle={() => setTechOpen(v => !v)}
           onQuestToggle={() => setQuestOpen(v => !v)}
-          onTradeToggle={() => setTradeOpen(v => !v)}
+          onTradeToggle={() => !isInstance && setTradeOpen(v => !v)}
           onBuildRelay={() => gameRef.current && gameRef.current.buildRelayStation()}
           onExitArk={() => {
             const g = gameRef.current;
-            if (g && !pvpMode) {
+            if (g && !isInstance) {
               const save = buildSave(g);
               axios.post(`${API}/game/save`, { player_id: playerId || undefined, ...save })
                 .then(r => { if (r.data?.player_id) setPlayerId(r.data.player_id); })
                 .catch(() => {});
               onSavePersist(save);
             }
+            SFX.stopBGM();
             onExitToMenu();
           }}
         />

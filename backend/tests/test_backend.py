@@ -114,3 +114,142 @@ def test_leaderboard_defaults_for_non_pvp():
     assert e["is_pvp"] is False
     assert e["pvp_kills"] == 0
     assert e["faction"] == "merchants"
+
+
+# ---------- v3: Save with faction_rep / alliance_id / clones ----------
+def test_save_v3_extended_fields():
+    payload = {
+        "name": f"TEST_V3_{uuid.uuid4().hex[:5]}",
+        "day": 8, "ai_core_level": 2, "score": 3300,
+        "resources": {"metal":20,"energy":15,"blueprint":2,"ancient_key":0},
+        "unlocked_tech": ["w1"],
+        "faction": "warband",
+        "faction_rep": 75,
+        "alliance_id": "test-alliance-uuid-123",
+        "clones": ["clone1","clone2"],
+        "completed_quests": ["fm1"],
+        "bosses_killed": ["echo","swarm"],
+    }
+    r = requests.post(f"{BASE}/api/game/save", json=payload)
+    assert r.status_code == 200, r.text
+    pid = r.json()["player_id"]
+    g = requests.get(f"{BASE}/api/game/load/{pid}")
+    assert g.status_code == 200
+    d = g.json()
+    assert d["faction_rep"] == 75
+    assert d["alliance_id"] == "test-alliance-uuid-123"
+    assert d["clones"] == ["clone1","clone2"]
+    assert d["bosses_killed"] == ["echo","swarm"]
+
+
+# ---------- v3: Alliance flow ----------
+def test_alliance_create_get_join_contribute_full_flow():
+    founder_id = f"pioneer-{uuid.uuid4().hex[:6]}"
+    create_payload = {
+        "name": f"TEST_ALL_{uuid.uuid4().hex[:5]}",
+        "motto": "为了星海",
+        "faction": "warband",
+        "founder_id": founder_id,
+        "founder_name": "Pioneer",
+    }
+    r = requests.post(f"{BASE}/api/alliances", json=create_payload)
+    assert r.status_code == 200, r.text
+    a = r.json()
+    assert "id" in a
+    aid = a["id"]
+    assert a["name"] == create_payload["name"]
+    assert a["motto"] == "为了星海"
+    assert a["faction"] == "warband"
+    assert a["founder_id"] == founder_id
+    assert a["total_contribution"] == 0
+    assert len(a["members"]) == 1
+    assert a["members"][0]["id"] == founder_id
+    assert a["members"][0]["contribution"] == 0
+    # _id should not leak
+    assert "_id" not in a
+
+    # GET alliance
+    g = requests.get(f"{BASE}/api/alliances/{aid}")
+    assert g.status_code == 200
+    g_doc = g.json()
+    assert g_doc["id"] == aid
+    assert isinstance(g_doc["members"], list)
+    assert "_id" not in g_doc
+
+    # GET list - sorted by total_contribution desc
+    lst = requests.get(f"{BASE}/api/alliances")
+    assert lst.status_code == 200
+    rows = lst.json()
+    assert isinstance(rows, list)
+    assert any(x["id"] == aid for x in rows)
+    if len(rows) > 1:
+        for i in range(len(rows)-1):
+            assert rows[i].get("total_contribution",0) >= rows[i+1].get("total_contribution",0)
+
+    # JOIN as another player
+    tester_id = f"tester-{uuid.uuid4().hex[:6]}"
+    j = requests.post(f"{BASE}/api/alliances/{aid}/join",
+                     json={"player_id": tester_id, "player_name": "Tester"})
+    assert j.status_code == 200
+    assert j.json()["joined"] is True
+
+    # Idempotent join
+    j2 = requests.post(f"{BASE}/api/alliances/{aid}/join",
+                      json={"player_id": tester_id, "player_name": "Tester"})
+    assert j2.status_code == 200
+    g2 = requests.get(f"{BASE}/api/alliances/{aid}").json()
+    assert len(g2["members"]) == 2  # still 2 (no dup)
+
+    # CONTRIBUTE - formula: metal*1 + energy*2 + blueprint*10
+    c = requests.post(f"{BASE}/api/alliances/{aid}/contribute",
+                     json={"player_id": tester_id, "player_name": "Tester",
+                           "metal": 5, "energy": 3, "blueprint": 2})
+    assert c.status_code == 200
+    cj = c.json()
+    expected = 5 + 3*2 + 2*10  # = 31
+    assert cj["contributed"] == expected
+    assert cj["total"] == expected
+
+    # founder also contributes
+    c2 = requests.post(f"{BASE}/api/alliances/{aid}/contribute",
+                      json={"player_id": founder_id, "player_name": "Pioneer",
+                            "metal": 10, "energy": 0, "blueprint": 0})
+    assert c2.status_code == 200
+    assert c2.json()["contributed"] == 10
+    assert c2.json()["total"] == expected + 10
+
+    # Verify members sorted by contribution desc on GET
+    g3 = requests.get(f"{BASE}/api/alliances/{aid}").json()
+    members = g3["members"]
+    assert len(members) == 2
+    assert members[0]["contribution"] >= members[1]["contribution"]
+    # Tester should be #1 (31 > 10)
+    assert members[0]["id"] == tester_id
+    assert members[0]["contribution"] == 31
+
+
+def test_alliance_get_404():
+    r = requests.get(f"{BASE}/api/alliances/nonexistent-xyz-999")
+    assert r.status_code == 404
+
+
+def test_alliance_contribute_non_member_400():
+    # Create alliance
+    create_payload = {
+        "name": f"TEST_ALL2_{uuid.uuid4().hex[:5]}",
+        "founder_id": f"founder-{uuid.uuid4().hex[:6]}",
+        "founder_name": "F1",
+    }
+    r = requests.post(f"{BASE}/api/alliances", json=create_payload)
+    aid = r.json()["id"]
+    # Try contribute as non-member
+    c = requests.post(f"{BASE}/api/alliances/{aid}/contribute",
+                     json={"player_id": "stranger-xyz", "player_name": "Stranger",
+                           "metal": 1, "energy": 0, "blueprint": 0})
+    assert c.status_code == 400
+
+
+def test_alliance_join_404():
+    r = requests.post(f"{BASE}/api/alliances/nonexistent-xyz-999/join",
+                     json={"player_id": "p1", "player_name": "P1"})
+    assert r.status_code == 404

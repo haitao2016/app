@@ -2,6 +2,7 @@
 import { techStats } from './tech';
 import { BOSS_DEFS } from './quests';
 import { getFaction } from './factions';
+import * as SFX from './audio';
 
 const TAU = Math.PI * 2;
 
@@ -39,22 +40,36 @@ export class Game {
 
     // Mode flags
     this.pvpMode = !!opts.pvpMode;
+    this.raidMode = !!opts.raidMode;
+    this.raidDef = opts.raidDef || null;
     this.pvpTimer = 300;
     this.pvpOpponent = opts.pvpOpponent || null;
     this.pvpKills = 0;
     this.pvpComplete = false;
 
-    // Faction
+    // Faction & reputation
     this.factionId = opts.factionId || null;
     this.faction = this.factionId ? getFaction(this.factionId) : null;
+    this.factionRep = opts.initial?.factionRep ?? 0;
 
     // Resources
     this.resources = init.resources || { metal: 0, energy: 0, blueprint: 0, ancient_key: 0 };
 
-    // Quests
+    // Quests + lifetime stats
     this.completedQuests = init.completedQuests || [];
     this.bossesKilled = init.bossesKilled || [];
     this.bossesSpawned = new Set();
+    this.stats_lifetime = {
+      kills: opts.initial?.kills || 0,
+      hijacks: opts.initial?.hijacks || 0,
+      relayBuilt: opts.initial?.relayBuilt || 0,
+      tradeVolume: opts.initial?.tradeVolume || 0,
+      cloneCount: 0,
+    };
+
+    // Clone fleet (data assimilation - GDD §4.3)
+    this.clones = []; // each {kind, x, y, vx, vy, angle, fireCd, hp, hpMax}
+    this.cloneMax = 3;
 
     // Owned tech & derived stats
     this.owned = [...(opts.ownedTech || ['w1'])];
@@ -163,6 +178,19 @@ export class Game {
   }
 
   spawnInitial() {
+    if (this.raidMode && this.raidDef) {
+      // Raid mode: spawn a single boss + minions, no asteroids
+      this.spawnBoss(this.raidDef.bossId);
+      const diff = this.raidDef.difficulty;
+      const minions = 3 + diff * 2;
+      for (let i = 0; i < minions; i++) {
+        this.spawnEnemy(diff > 2 ? 'aberration' : 'drone', 'middle');
+      }
+      if (diff >= 3) {
+        for (let i = 0; i < diff - 1; i++) this.spawnEnemy('guard', 'inner');
+      }
+      return;
+    }
     if (this.pvpMode) {
       // PvP raid: small arena with elite enemies
       const lv = this.pvpOpponent?.level || 1;
@@ -178,7 +206,6 @@ export class Game {
         e.hp *= boost; e.hpMax *= boost;
         e.cfg = { ...e.cfg, dmg: Math.round(e.cfg.dmg * boost), score: Math.round(e.cfg.score * 1.5) };
       }
-      // No asteroids in PvP
       return;
     }
     // Asteroids around outer ring
@@ -205,16 +232,84 @@ export class Game {
       vx: 0, vy: 0,
       angle: rand(0, TAU),
       hp: def.hp, hpMax: def.hp,
-      cfg: { ...def, blueprint: 0, key: 0 }, // drops handled in killEnemy
+      cfg: { ...def, blueprint: 0, key: 0 },
       fireCd: 0,
       hitFlash: 0,
+      summonCd: 4, // for swarm boss
     });
     this.toast(`⚠ Boss 出现: ${def.name}`, def.color);
+    SFX.sfxBossSpawn();
     if (this.opts.onEvent) this.opts.onEvent({ type: 'boss_spawn', bossId, name: def.name });
   }
 
+  // Add a clone via data assimilation (GDD §4.3)
+  addClone(kind) {
+    if (this.clones.length >= this.cloneMax) return false;
+    const cfg = {
+      drone:      { hp: 24, fire: 0.9, dmg: 5, size: 9,  color: '#7adfff', range: 220, fireCd: 0.7 },
+      aberration: { hp: 50, fire: 0.8, dmg: 8, size: 11, color: '#ff8edc', range: 260, fireCd: 0.8 },
+      guard:      { hp: 90, fire: 0.6, dmg: 12, size: 14, color: '#cda6ff', range: 300, fireCd: 1.0 },
+    }[kind] || null;
+    if (!cfg) return false;
+    const ang = rand(0, TAU);
+    this.clones.push({
+      kind,
+      x: this.player.x + Math.cos(ang) * 60,
+      y: this.player.y + Math.sin(ang) * 60,
+      vx: 0, vy: 0,
+      angle: 0,
+      hp: cfg.hp, hpMax: cfg.hp,
+      cfg,
+      fireCd: 0,
+      orbitAng: ang,
+    });
+    this.stats_lifetime.cloneCount = (this.stats_lifetime.cloneCount || 0) + 1;
+    SFX.sfxClone();
+    this.toast(`数据吞噬成功 · 克隆 ${kind === 'drone' ? '无人机' : kind === 'aberration' ? '畸变体' : '守卫'} 加入舰队`, '#7adfff');
+    return true;
+  }
+
+  updateClones(dt) {
+    for (const c of this.clones) {
+      if (c.dead) continue;
+      // Orbit player
+      c.orbitAng += dt * 0.4;
+      const targetX = this.player.x + Math.cos(c.orbitAng) * 75;
+      const targetY = this.player.y + Math.sin(c.orbitAng) * 75;
+      const dx = targetX - c.x, dy = targetY - c.y;
+      const m = Math.hypot(dx, dy) || 1;
+      const sp = 200;
+      c.x += (dx / m) * Math.min(m, sp * dt);
+      c.y += (dy / m) * Math.min(m, sp * dt);
+      // Fire at nearest enemy
+      c.fireCd -= dt;
+      let nearest = null, nd = c.cfg.range;
+      for (const e of this.enemies) {
+        if (e.dead) continue;
+        const d = dist(c, e);
+        if (d < nd) { nd = d; nearest = e; }
+      }
+      if (nearest) {
+        c.angle = Math.atan2(nearest.y - c.y, nearest.x - c.x);
+        if (c.fireCd <= 0) {
+          this.bullets.push({
+            x: c.x + Math.cos(c.angle) * 12,
+            y: c.y + Math.sin(c.angle) * 12,
+            vx: Math.cos(c.angle) * 600,
+            vy: Math.sin(c.angle) * 600,
+            life: c.cfg.range / 600,
+            dmg: c.cfg.dmg,
+            pierce: 0,
+          });
+          c.fireCd = c.cfg.fireCd;
+        }
+      }
+    }
+    this.clones = this.clones.filter(c => !c.dead);
+  }
+
   buildRelayStation() {
-    if (this.pvpMode) { this.toast('突袭模式无法建造', '#ff3a5c'); return false; }
+    if (this.pvpMode || this.raidMode) { this.toast('此模式无法建造', '#ff3a5c'); return false; }
     if (this.relayStations.length >= this.relayMax) {
       this.toast(`已达上限 (${this.relayMax} 座)`, '#ff3a5c');
       return false;
@@ -232,6 +327,8 @@ export class Game {
       hp: 200, hpMax: 200,
       pulse: 0,
     });
+    this.stats_lifetime.relayBuilt = (this.stats_lifetime.relayBuilt || 0) + 1;
+    SFX.sfxRelay();
     this.toast(`数据中继站建造完成 +20% 伤害光环`, '#00f0ff');
     if (this.opts.onEvent) this.opts.onEvent({ type: 'relay_built', count: this.relayStations.length });
     return true;
@@ -317,10 +414,24 @@ export class Game {
   }
 
   update(dt) {
-    // PvP mode logic
-    if (this.pvpMode) {
+    // Raid mode (副本)
+    if (this.raidMode) {
+      const liveEnemies = this.enemies.filter(e => !e.dead).length;
+      if (liveEnemies === 0 && !this.pvpComplete) {
+        this.pvpComplete = true;
+        const reward = this.raidDef?.reward || { blueprint: 5, score: 1000 };
+        if (reward.blueprint) this.resources.blueprint += reward.blueprint;
+        if (reward.ancient_key) this.resources.ancient_key += reward.ancient_key;
+        if (reward.score) this.score += reward.score;
+        this.toast(`副本胜利! +${reward.blueprint || 0} 蓝图 +${reward.score || 0} 分`, '#ffb84d');
+        SFX.sfxVictory();
+        setTimeout(() => {
+          this.opts.onSeasonEnd && this.opts.onSeasonEnd({ raidWin: true, raidId: this.raidDef?.id });
+          this.stop();
+        }, 1500);
+      }
+    } else if (this.pvpMode) {
       this.pvpTimer -= dt;
-      // win when no enemies left, lose when timer expires
       const liveEnemies = this.enemies.filter(e => !e.dead).length;
       if (liveEnemies === 0 && !this.pvpComplete) {
         this.pvpComplete = true;
@@ -328,6 +439,7 @@ export class Game {
         this.resources.blueprint += reward;
         this.score += 1500 + this.pvpKills * 50;
         this.toast(`突袭胜利! +${reward} 蓝图`, '#00f0ff');
+        SFX.sfxVictory();
         setTimeout(() => {
           this.opts.onSeasonEnd && this.opts.onSeasonEnd({ pvpWin: true });
           this.stop();
@@ -351,7 +463,9 @@ export class Game {
         if (this.day % 4 === 0) this.spawnEnemy('guard', 'inner');
         // Boss day triggers
         if (this.day === 6 && !this.bossesSpawned.has('echo')) { this.bossesSpawned.add('echo'); this.spawnBoss('echo'); }
+        if (this.day === 11 && !this.bossesSpawned.has('swarm')) { this.bossesSpawned.add('swarm'); this.spawnBoss('swarm'); }
         if (this.day === 15 && !this.bossesSpawned.has('core')) { this.bossesSpawned.add('core'); this.spawnBoss('core'); }
+        if (this.day === 21 && !this.bossesSpawned.has('storm')) { this.bossesSpawned.add('storm'); this.spawnBoss('storm'); }
         if (this.day === 26 && !this.bossesSpawned.has('eye')) { this.bossesSpawned.add('eye'); this.spawnBoss('eye'); }
         if (this.day > 30) {
           this.opts.onSeasonEnd && this.opts.onSeasonEnd();
@@ -367,6 +481,8 @@ export class Game {
 
     // Update enemies
     for (const e of this.enemies) this.updateEnemy(e, dt);
+    // Update clones
+    this.updateClones(dt);
     // Update asteroids
     for (const a of this.asteroids) { a.rot += a.spin * dt; }
     // Update relay stations
@@ -392,6 +508,11 @@ export class Game {
         if (p.type === 'energy') this.resources.energy += p.amt;
         if (p.type === 'blueprint') this.resources.blueprint += p.amt;
         if (p.type === 'ancient_key') this.resources.ancient_key += p.amt;
+        if (p.type === 'data_fragment') {
+          // Try to clone
+          this.addClone(p.cloneKind || 'drone');
+        }
+        SFX.sfxPickup();
         p.dead = true;
       }
     }
@@ -427,13 +548,19 @@ export class Game {
       relayMax: this.relayMax,
       bossesKilled: [...this.bossesKilled],
       pvpMode: this.pvpMode,
+      raidMode: this.raidMode,
       pvpTimer: this.pvpTimer,
       pvpKills: this.pvpKills,
       inRelayAura: this.inRelayAura(),
+      factionRep: this.factionRep,
+      cloneCount: this.clones.length,
+      cloneMax: this.cloneMax,
+      lifetimeStats: { ...this.stats_lifetime },
     });
 
     // Death check
     if (this.player.hp <= 0) {
+      SFX.sfxDeath();
       this.opts.onSeasonEnd && this.opts.onSeasonEnd({ died: true });
       this.stop();
     }
@@ -532,6 +659,7 @@ export class Game {
         pierce: this.stats.pierce,
       });
     }
+    SFX.sfxFire();
   }
 
   updateBullets(dt) {
@@ -585,6 +713,7 @@ export class Game {
         }
         this.player.hitFlash = 0.18;
         b.dead = true;
+        SFX.sfxHit();
         this.spark(b.x, b.y, '#ff3a5c');
       }
     }
@@ -652,13 +781,20 @@ export class Game {
         e.hp = 0;
         e.dead = true;
         this.score += Math.round(e.cfg.score * 1.5);
+        this.stats_lifetime.hijacks = (this.stats_lifetime.hijacks || 0) + 1;
         const factionBonus = this.stats.factionHijackBlueprint || 0;
         const bp = Math.round((1 + this.stats.blueprintBonus + (e.kind === 'guard' ? 2 : e.kind === 'aberration' ? 1 : 0)) * (1 + factionBonus));
         this.resources.blueprint += bp;
         if (e.cfg.key && Math.random() < 0.6) this.resources.ancient_key += 1;
+        // Hijacked enemies always drop a data fragment
+        if (this.clones.length < this.cloneMax) {
+          this.pickups.push({ type: 'data_fragment', cloneKind: e.kind, amt: 1, x: e.x, y: e.y });
+        }
+        if (this.factionId) this.factionRep = (this.factionRep || 0) + 5;
         for (let i = 0; i < 30; i++) this.spark(e.x, e.y, '#ff3df0');
+        SFX.sfxHijack();
         this.toast(`权限劫持成功 +${bp} 蓝图`, '#ff3df0');
-        if (!this.pvpMode) {
+        if (!this.pvpMode && !this.raidMode) {
           const zone = e.kind === 'drone' ? 'middle' : 'inner';
           setTimeout(() => this.spawnEnemy(e.kind, zone), 5000 + Math.random() * 4000);
         }
@@ -687,10 +823,19 @@ export class Game {
     e.y += my * e.cfg.speed * dt;
     e.angle = Math.atan2(this.player.y - e.y, this.player.x - e.x);
     if (e.hitFlash > 0) e.hitFlash -= dt;
+    // Boss-only: swarm summons drones periodically
+    if (e.kind === 'boss' && e.cfg.pattern === 'swarm') {
+      e.summonCd -= dt;
+      if (e.summonCd <= 0) {
+        e.summonCd = 5.5;
+        for (let i = 0; i < 2; i++) {
+          this.spawnEnemyAt('drone', e.x + rand(-50, 50), e.y + rand(-50, 50));
+        }
+      }
+    }
     // Fire
     e.fireCd -= dt;
     if (d < range && e.fireCd <= 0) {
-      // Boss firing patterns
       if (e.kind === 'boss') {
         const def = e.cfg;
         if (def.pattern === 'spread') {
@@ -704,6 +849,16 @@ export class Game {
             const ang = (i / n) * TAU + e.angle;
             this.eBullets.push(this.makeEBullet(e, ang, 320));
           }
+        } else if (def.pattern === 'spiral') {
+          const t = performance.now() / 200;
+          for (let i = 0; i < 6; i++) {
+            const ang = e.angle + (i / 6) * TAU + t;
+            this.eBullets.push(this.makeEBullet(e, ang, 340));
+          }
+        } else if (def.pattern === 'swarm') {
+          // Swarm boss: light direct fire
+          const ang = e.angle + rand(-0.1, 0.1);
+          this.eBullets.push(this.makeEBullet(e, ang, 360));
         } else { // ring
           for (let i = -1; i <= 1; i++) {
             const ang = e.angle + i * 0.1;
@@ -716,6 +871,23 @@ export class Game {
       }
       e.fireCd = 1 / e.cfg.fire;
     }
+  }
+
+  spawnEnemyAt(kind, x, y) {
+    const cfg = {
+      drone:       { hp: 32,  speed: 70,  fire: 1.4, dmg: 8,  size: 11, color: '#ff8a4d', range: 260, score: 30, blueprint: 0.18, key: 0 },
+      aberration:  { hp: 80,  speed: 55,  fire: 1.0, dmg: 14, size: 14, color: '#ff3df0', range: 320, score: 80, blueprint: 0.45, key: 0 },
+      guard:       { hp: 180, speed: 38,  fire: 0.7, dmg: 22, size: 18, color: '#b46cff', range: 380, score: 220, blueprint: 0.85, key: 0.35 },
+    }[kind];
+    if (!cfg) return;
+    this.enemies.push({
+      kind, x, y, vx: 0, vy: 0,
+      angle: rand(0, TAU),
+      hp: cfg.hp, hpMax: cfg.hp,
+      cfg,
+      fireCd: rand(0, 1.5),
+      hitFlash: 0,
+    });
   }
 
   makeEBullet(e, ang, speed) {
@@ -769,6 +941,8 @@ export class Game {
     for (const a of this.asteroids) if (!a.dead) this.drawAsteroid(ctx, a);
     // Relay stations
     for (const r of this.relayStations) this.drawRelay(ctx, r);
+    // Clones (allied)
+    for (const c of this.clones) if (!c.dead) this.drawClone(ctx, c);
     // Pickups
     for (const p of this.pickups) this.drawPickup(ctx, p);
     // Enemies
@@ -894,13 +1068,67 @@ export class Game {
   }
 
   drawPickup(ctx, p) {
-    const colors = { metal: '#9bd9ff', energy: '#ffeb6c', blueprint: '#ff3df0', ancient_key: '#b46cff' };
+    const colors = { metal: '#9bd9ff', energy: '#ffeb6c', blueprint: '#ff3df0', ancient_key: '#b46cff', data_fragment: '#7adfff' };
     ctx.save();
     ctx.fillStyle = colors[p.type] || '#fff';
     ctx.shadowColor = ctx.fillStyle;
     ctx.shadowBlur = 12;
-    ctx.beginPath(); ctx.arc(p.x, p.y, 5, 0, TAU); ctx.fill();
+    if (p.type === 'data_fragment') {
+      // Distinct hex shape with rotation
+      const t = performance.now() / 200;
+      ctx.translate(p.x, p.y);
+      ctx.rotate(t);
+      ctx.beginPath();
+      for (let i = 0; i < 6; i++) {
+        const a = (i / 6) * TAU;
+        ctx.lineTo(Math.cos(a) * 7, Math.sin(a) * 7);
+      }
+      ctx.closePath();
+      ctx.fill();
+    } else {
+      ctx.beginPath(); ctx.arc(p.x, p.y, 5, 0, TAU); ctx.fill();
+    }
     ctx.restore();
+  }
+
+  drawClone(ctx, c) {
+    ctx.save();
+    ctx.translate(c.x, c.y);
+    ctx.rotate(c.angle);
+    ctx.fillStyle = c.cfg.color;
+    ctx.shadowColor = c.cfg.color;
+    ctx.shadowBlur = 8;
+    if (c.kind === 'drone') {
+      ctx.beginPath();
+      ctx.moveTo(c.cfg.size, 0);
+      ctx.lineTo(-c.cfg.size * 0.7, c.cfg.size * 0.7);
+      ctx.lineTo(-c.cfg.size * 0.4, 0);
+      ctx.lineTo(-c.cfg.size * 0.7, -c.cfg.size * 0.7);
+      ctx.closePath();
+      ctx.fill();
+    } else if (c.kind === 'aberration') {
+      ctx.beginPath();
+      for (let i = 0; i < 5; i++) {
+        const a = (i / 5) * TAU;
+        const r = c.cfg.size * (i % 2 ? 0.55 : 1);
+        ctx.lineTo(Math.cos(a) * r, Math.sin(a) * r);
+      }
+      ctx.closePath();
+      ctx.fill();
+    } else {
+      ctx.beginPath();
+      ctx.moveTo(c.cfg.size, 0);
+      ctx.lineTo(0, c.cfg.size);
+      ctx.lineTo(-c.cfg.size, 0);
+      ctx.lineTo(0, -c.cfg.size);
+      ctx.closePath();
+      ctx.fill();
+    }
+    ctx.restore();
+    // Allied marker (cyan ring)
+    ctx.strokeStyle = 'rgba(122, 223, 255, 0.5)';
+    ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.arc(c.x, c.y, c.cfg.size + 4, 0, TAU); ctx.stroke();
   }
 
   drawEnemy(ctx, e) {
@@ -1124,6 +1352,11 @@ export class Game {
       const ex = cx + r.x * scale, ey = cy + r.y * scale;
       ctx.fillStyle = '#00f0ff';
       ctx.fillRect(ex - 1, ey - 1, 3, 3);
+    }
+    // clones
+    for (const c of this.clones) {
+      ctx.fillStyle = '#7adfff';
+      ctx.fillRect(cx + c.x * scale - 1, cy + c.y * scale - 1, 2, 2);
     }
     // player
     ctx.fillStyle = '#fff';

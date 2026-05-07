@@ -6,11 +6,16 @@ export default function GameOver({ result, saveData, onBackToMenu, onLeaderboard
   const victory = data.season_completed && !data.died;
   const died = data.died;
   const isPvP = data.pvpMode;
+  const isRaid = data.raidMode;
   const pvpWin = data.pvp_win;
+  const raidWin = data.raid_win;
 
   let title;
   let titleColor;
-  if (isPvP) {
+  if (isRaid) {
+    title = raidWin ? '副 本 通 关' : '副 本 失 败';
+    titleColor = raidWin ? '#ffb84d' : '#ff3a5c';
+  } else if (isPvP) {
     title = pvpWin ? '突 袭 胜 利' : '突 袭 失 败';
     titleColor = pvpWin ? '#00f0ff' : '#ff3a5c';
   } else if (victory) {
@@ -31,11 +36,13 @@ export default function GameOver({ result, saveData, onBackToMenu, onLeaderboard
           {title}
         </h1>
         <p className="desc">
+          {isRaid && raidWin && '副本通关 · 蓝图与积分已入账'}
+          {isRaid && !raidWin && '副本失败 · 数据已归档'}
           {isPvP && pvpWin && '你击破了对手精英舰队 · 蓝图与积分已入账'}
           {isPvP && !pvpWin && '时间耗尽 · 舰队战败 · 重整旗鼓再来'}
-          {victory && !isPvP && '恭喜!您的 AI 核心穿越大荒,成功回归星穹方舟'}
+          {victory && !isPvP && !isRaid && '恭喜!您的 AI 核心穿越大荒,成功回归星穹方舟'}
           {died && '您的 AI 核心在星海中陨落 · 数据已归档'}
-          {!victory && !died && !isPvP && '征途归档完成'}
+          {!victory && !died && !isPvP && !isRaid && '征途归档完成'}
         </p>
 
         <div className="stats">
@@ -80,7 +87,7 @@ export default function GameOver({ result, saveData, onBackToMenu, onLeaderboard
           )}
         </div>
 
-        {!isPvP && <ShareCard result={data} factionId={data.faction} />}
+        {!isPvP && !isRaid && <ShareCard result={data} factionId={data.faction} />}
 
         <button className="btn-neon" style={{ marginTop: 18 }} onClick={onLeaderboard} data-testid="go-leaderboard-btn">
           查 看 英 雄 名 录

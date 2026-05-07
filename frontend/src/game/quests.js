@@ -69,6 +69,21 @@ export const BOSS_DEFS = {
     zone: 'middle',
     pattern: 'ring',
   },
+  swarm: {
+    name: '数据虫巢',
+    color: '#ffb84d',
+    hp: 1800,
+    speed: 38,
+    fire: 0.9,
+    dmg: 14,
+    size: 42,
+    range: 480,
+    score: 2200,
+    blueprint: 7,
+    key: 1,
+    zone: 'middle',
+    pattern: 'swarm', // summons drones periodically
+  },
   core: {
     name: '畸变源核',
     color: '#ff3df0',
@@ -83,6 +98,21 @@ export const BOSS_DEFS = {
     key: 2,
     zone: 'inner',
     pattern: 'spread',
+  },
+  storm: {
+    name: '湍流之心',
+    color: '#9bd9ff',
+    hp: 2200,
+    speed: 75,
+    fire: 2.4,
+    dmg: 18,
+    size: 36,
+    range: 520,
+    score: 2800,
+    blueprint: 9,
+    key: 2,
+    zone: 'inner',
+    pattern: 'spiral',
   },
   eye: {
     name: '深渊之眼',
@@ -100,6 +130,14 @@ export const BOSS_DEFS = {
     pattern: 'omni',
   },
 };
+
+// Raid bosses (副本) - selectable, repeatable, scaling difficulty
+export const RAID_DEFS = [
+  { id: 'raid_echo',  bossId: 'echo',  difficulty: 1, name: '回响残影', desc: '湍流尸骸的低难度副本', reward: { blueprint: 4, score: 800 } },
+  { id: 'raid_swarm', bossId: 'swarm', difficulty: 2, name: '虫巢围剿', desc: '数据虫巢的常规副本', reward: { blueprint: 6, score: 1400, ancient_key: 1 } },
+  { id: 'raid_storm', bossId: 'storm', difficulty: 3, name: '湍流核心', desc: '湍流之心 - 高速对决', reward: { blueprint: 9, score: 2200, ancient_key: 1 } },
+  { id: 'raid_eye',   bossId: 'eye',   difficulty: 4, name: '终末凝视', desc: '深渊之眼 - 极限挑战', reward: { blueprint: 18, score: 5000, ancient_key: 3 } },
+];
 
 export const getActiveQuests = (day, completedIds) => {
   return QUESTS.filter(q => !completedIds.includes(q.id) && day >= q.days[0]);
