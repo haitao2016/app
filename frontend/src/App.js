@@ -6,6 +6,8 @@ import Leaderboard from './components/Leaderboard';
 import GameOver from './components/GameOver';
 import PvPSelect from './components/PvPSelect';
 import RaidSelect from './components/RaidSelect';
+import OnlinePvPLobby from './components/OnlinePvPLobby';
+import FactionChampionship from './components/FactionChampionship';
 import * as SFX from './game/audio';
 
 const STORAGE_KEY = 'starsea_player_id';
@@ -22,10 +24,10 @@ export default function App() {
   const [raidDef, setRaidDef] = useState(null);
   const [pvpName, setPvpName] = useState('');
   const [muted, setMuted] = useState(localStorage.getItem(MUTE_KEY) === '1');
+  // Online PvP state
+  const [onlineSession, setOnlineSession] = useState(null); // { ws, role, peer }
 
-  useEffect(() => {
-    SFX.setMuted(muted);
-  }, [muted]);
+  useEffect(() => { SFX.setMuted(muted); }, [muted]);
 
   const toggleMute = () => {
     const next = !muted;
@@ -46,6 +48,7 @@ export default function App() {
     localStorage.removeItem(SAVE_KEY);
     setPvpOpponent(null);
     setRaidDef(null);
+    setOnlineSession(null);
     setScreen('game');
   };
 
@@ -54,27 +57,20 @@ export default function App() {
       setPlayerName(saveData.name);
       setPvpOpponent(null);
       setRaidDef(null);
+      setOnlineSession(null);
       setScreen('game');
     }
   };
 
-  const startPvP = (opponent) => {
-    setPvpOpponent(opponent);
-    setRaidDef(null);
-    setScreen('game');
-  };
+  const startPvP = (opponent) => { setPvpOpponent(opponent); setRaidDef(null); setOnlineSession(null); setScreen('game'); };
+  const startRaid = (raid) => { setRaidDef(raid); setPvpOpponent(null); setOnlineSession(null); setScreen('game'); };
+  const startOnline = (session) => { setOnlineSession(session); setPvpOpponent(null); setRaidDef(null); setScreen('game'); };
 
-  const startRaid = (raid) => {
-    setRaidDef(raid);
-    setPvpOpponent(null);
-    setScreen('game');
-  };
-
-  // From leaderboard: challenge any player as opponent (auto names "挑战者")
   const challengeFromLeaderboard = (opponent) => {
     setPvpName(playerName || '挑战者');
     setPvpOpponent(opponent);
     setRaidDef(null);
+    setOnlineSession(null);
     setScreen('game');
   };
 
@@ -106,6 +102,7 @@ export default function App() {
       >
         {muted ? '🔇' : '🔊'}
       </button>
+
       {screen === 'menu' && (
         <Menu
           saveData={saveData}
@@ -114,12 +111,14 @@ export default function App() {
           onLeaderboard={() => setScreen('leaderboard')}
           onPvP={(name) => { setPvpName(name); setScreen('pvp_select'); }}
           onRaid={(name) => { setPlayerName(name); setScreen('raid_select'); }}
+          onOnlinePvP={(name) => { setPlayerName(name); setScreen('online_lobby'); }}
+          onChampionship={() => setScreen('championship')}
         />
       )}
       {screen === 'game' && (
         <GameView
-          name={pvpOpponent ? (pvpName || playerName) : playerName}
-          initialSave={pvpOpponent || raidDef ? null : saveData}
+          name={onlineSession ? playerName : (pvpOpponent ? (pvpName || playerName) : playerName)}
+          initialSave={pvpOpponent || raidDef || onlineSession ? null : saveData}
           playerId={playerId}
           setPlayerId={(id) => { setPlayerId(id); localStorage.setItem(STORAGE_KEY, id); }}
           onSeasonEnd={onSeasonEnd}
@@ -129,19 +128,30 @@ export default function App() {
           pvpOpponent={pvpOpponent}
           raidMode={!!raidDef}
           raidDef={raidDef}
+          onlineMode={!!onlineSession}
+          onlineSession={onlineSession}
+          existingFaction={saveData?.faction}
         />
       )}
       {screen === 'leaderboard' && (
-        <Leaderboard
-          onBack={() => setScreen('menu')}
-          onChallenge={challengeFromLeaderboard}
-        />
+        <Leaderboard onBack={() => setScreen('menu')} onChallenge={challengeFromLeaderboard} />
       )}
       {screen === 'pvp_select' && (
         <PvPSelect onStart={startPvP} onBack={() => setScreen('menu')} />
       )}
       {screen === 'raid_select' && (
         <RaidSelect onStart={startRaid} onBack={() => setScreen('menu')} />
+      )}
+      {screen === 'online_lobby' && (
+        <OnlinePvPLobby
+          playerName={playerName}
+          factionId={saveData?.faction}
+          onMatchStart={startOnline}
+          onBack={() => setScreen('menu')}
+        />
+      )}
+      {screen === 'championship' && (
+        <FactionChampionship onBack={() => setScreen('menu')} />
       )}
       {screen === 'gameover' && (
         <GameOver
@@ -154,6 +164,7 @@ export default function App() {
             }
             setPvpOpponent(null);
             setRaidDef(null);
+            setOnlineSession(null);
             setScreen('menu');
           }}
           onLeaderboard={() => setScreen('leaderboard')}

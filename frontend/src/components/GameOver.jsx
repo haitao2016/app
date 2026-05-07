@@ -7,12 +7,17 @@ export default function GameOver({ result, saveData, onBackToMenu, onLeaderboard
   const died = data.died;
   const isPvP = data.pvpMode;
   const isRaid = data.raidMode;
+  const isOnline = data.onlineMode;
   const pvpWin = data.pvp_win;
   const raidWin = data.raid_win;
+  const onlineWin = data.online_win;
 
   let title;
   let titleColor;
-  if (isRaid) {
+  if (isOnline) {
+    title = onlineWin ? '在 线 胜 利' : '在 线 失 败';
+    titleColor = onlineWin ? '#00f0ff' : '#ff3a5c';
+  } else if (isRaid) {
     title = raidWin ? '副 本 通 关' : '副 本 失 败';
     titleColor = raidWin ? '#ffb84d' : '#ff3a5c';
   } else if (isPvP) {
@@ -87,7 +92,7 @@ export default function GameOver({ result, saveData, onBackToMenu, onLeaderboard
           )}
         </div>
 
-        {!isPvP && !isRaid && <ShareCard result={data} factionId={data.faction} />}
+        {!isPvP && !isRaid && !isOnline && <ShareCard result={data} factionId={data.faction} />}
 
         <button className="btn-neon" style={{ marginTop: 18 }} onClick={onLeaderboard} data-testid="go-leaderboard-btn">
           查 看 英 雄 名 录

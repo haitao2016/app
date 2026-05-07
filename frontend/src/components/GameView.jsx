@@ -11,11 +11,12 @@ import QuestLog from './QuestLog';
 import AllianceModal from './AllianceModal';
 import TradeCenter from './TradeCenter';
 import AllianceCenter from './AllianceCenter';
+import RepShop from './RepShop';
 import MobileControls, { isTouchDevice } from './MobileControls';
 
 const API = `${process.env.REACT_APP_BACKEND_URL}/api`;
 
-export default function GameView({ name, initialSave, playerId, setPlayerId, onSeasonEnd, onSavePersist, onExitToMenu, pvpMode, pvpOpponent, raidMode, raidDef }) {
+export default function GameView({ name, initialSave, playerId, setPlayerId, onSeasonEnd, onSavePersist, onExitToMenu, pvpMode, pvpOpponent, raidMode, raidDef, onlineMode, onlineSession, existingFaction }) {
   const canvasRef = useRef(null);
   const gameRef = useRef(null);
   const [hud, setHud] = useState({
@@ -26,7 +27,9 @@ export default function GameView({ name, initialSave, playerId, setPlayerId, onS
     ownedTech: ['w1'],
     relayCount: 0, relayMax: 3,
     bossesKilled: [],
-    pvpMode: false, raidMode: false, pvpTimer: 300, pvpKills: 0,
+    pvpMode: false, raidMode: false, onlineMode: false,
+    pvpTimer: 300, pvpKills: 0,
+    onlineMatchTimer: 180, peerHp: 100, peerHpMax: 100, peerName: '',
     inRelayAura: false,
     factionRep: 0,
     cloneCount: 0, cloneMax: 3,
@@ -36,14 +39,15 @@ export default function GameView({ name, initialSave, playerId, setPlayerId, onS
   const [questOpen, setQuestOpen] = useState(false);
   const [tradeOpen, setTradeOpen] = useState(false);
   const [allianceOpen, setAllianceOpen] = useState(false);
-  const [muted, setMuted] = useState(false);
-  const isInstance = pvpMode || raidMode;
+  const [shopOpen, setShopOpen] = useState(false);
+  const isInstance = pvpMode || raidMode || onlineMode;
 
-  const [factionId, setFactionId] = useState(initialSave?.faction || null);
+  const [factionId, setFactionId] = useState(initialSave?.faction || (onlineMode ? existingFaction : null));
   const [allianceModalOpen, setAllianceModalOpen] = useState(!isInstance && !initialSave?.faction);
   const [allianceId, setAllianceId] = useState(initialSave?.alliance_id || null);
   const [completedQuests, setCompletedQuests] = useState(initialSave?.completed_quests || []);
   const [tradeVolume, setTradeVolume] = useState(0);
+  const [shopOwned, setShopOwned] = useState(initialSave?.shop_items || []);
   const [touch, setTouch] = useState(false);
 
   useEffect(() => { setTouch(isTouchDevice()); }, []);
@@ -62,11 +66,15 @@ export default function GameView({ name, initialSave, playerId, setPlayerId, onS
     const game = new Game(canvas, {
       name,
       ownedTech: initialSave?.unlocked_tech || ['w1'],
-      factionId: isInstance ? null : factionId,
+      factionId: pvpMode || raidMode ? null : factionId,
       pvpMode,
       pvpOpponent,
       raidMode,
       raidDef,
+      onlineMode,
+      onlineWs: onlineSession?.ws,
+      onlineRole: onlineSession?.role,
+      onlinePeer: onlineSession?.peer,
       initial: initialSave && !isInstance ? {
         day: initialSave.day,
         score: initialSave.score,
@@ -74,18 +82,14 @@ export default function GameView({ name, initialSave, playerId, setPlayerId, onS
         completedQuests: initialSave.completed_quests || [],
         bossesKilled: initialSave.bosses_killed || [],
         factionRep: initialSave.faction_rep || 0,
-        kills: initialSave.lifetime_kills || 0,
-        hijacks: initialSave.lifetime_hijacks || 0,
-        relayBuilt: initialSave.lifetime_relay_built || 0,
-        tradeVolume: initialSave.lifetime_trade || 0,
       } : null,
       onUpdate: (state) => {
         setHud(state);
         if (!isInstance) checkQuests(state);
       },
-      onEvent: (ev) => { /* future */ },
+      onEvent: () => {},
       onSeasonEnd: async (info) => {
-        const isVictory = !info?.died && !info?.pvpWin && !info?.pvpLose && !info?.raidWin;
+        const isVictory = !info?.died && !info?.pvpWin && !info?.pvpLose && !info?.raidWin && !info?.onlineWin;
         const final = {
           name,
           day: gameRef.current.day,
@@ -97,8 +101,10 @@ export default function GameView({ name, initialSave, playerId, setPlayerId, onS
           died: !!info?.died,
           pvpMode: !!pvpMode,
           raidMode: !!raidMode,
+          onlineMode: !!onlineMode,
           pvp_win: !!info?.pvpWin,
           raid_win: !!info?.raidWin,
+          online_win: !!info?.onlineWin,
           pvp_kills: gameRef.current.pvpKills || 0,
           faction: factionId,
           faction_rep: gameRef.current.factionRep || 0,
@@ -106,6 +112,7 @@ export default function GameView({ name, initialSave, playerId, setPlayerId, onS
           completed_quests: completedQuests,
           bosses_killed: gameRef.current.bossesKilled,
           clones: (gameRef.current.clones || []).map(c => c.kind),
+          shop_items: shopOwned,
         };
         try {
           if (!isInstance) {
@@ -126,15 +133,16 @@ export default function GameView({ name, initialSave, playerId, setPlayerId, onS
       if (allianceModalOpen) return;
       const k = e.key.toLowerCase();
       if (k === 't') setTechOpen((v) => !v);
-      if (k === 'q') setQuestOpen((v) => !v);
+      if (k === 'q' && !isInstance) setQuestOpen((v) => !v);
       if (k === 'j' && !isInstance) setTradeOpen((v) => !v);
       if (k === 'l' && !isInstance) setAllianceOpen((v) => !v);
-      if (k === 'b' && !techOpen && !questOpen && !tradeOpen && !allianceOpen) {
+      if (k === 'k' && !isInstance) setShopOpen((v) => !v);
+      if (k === 'b' && !techOpen && !questOpen && !tradeOpen && !allianceOpen && !shopOpen) {
         gameRef.current && gameRef.current.buildRelayStation();
       }
-      if (k === 'm' && !isInstance) {
+      if (k === 'm' && !onlineMode) {
         const g = gameRef.current;
-        if (g) {
+        if (g && !isInstance) {
           const save = buildSave(g);
           axios.post(`${API}/game/save`, { player_id: playerId || undefined, ...save })
             .then(r => { if (r.data?.player_id) setPlayerId(r.data.player_id); })
@@ -184,6 +192,7 @@ export default function GameView({ name, initialSave, playerId, setPlayerId, onS
     completed_quests: completedQuests,
     bosses_killed: g.bossesKilled,
     clones: (g.clones || []).map(c => c.kind),
+    shop_items: shopOwned,
   });
 
   const checkQuests = (state) => {
@@ -200,7 +209,6 @@ export default function GameView({ name, initialSave, playerId, setPlayerId, onS
       tradeVolume,
       cloneCount: state.lifetimeStats?.cloneCount || 0,
     };
-    // Main story quests
     for (const q of QUESTS) {
       if (completedQuests.includes(q.id)) continue;
       if (state.day < q.days[0]) continue;
@@ -218,7 +226,6 @@ export default function GameView({ name, initialSave, playerId, setPlayerId, onS
         return;
       }
     }
-    // Faction quests (require faction + day >= 4)
     if (factionId && state.day >= 4) {
       const fqs = getFactionQuests(factionId);
       for (const q of fqs) {
@@ -287,6 +294,16 @@ export default function GameView({ name, initialSave, playerId, setPlayerId, onS
     SFX.sfxRelay();
   };
 
+  const handleShopBuy = (item) => {
+    const g = gameRef.current;
+    if (!g) return;
+    if ((g.factionRep || 0) < item.cost) { g.toast('声望不足', '#ff3a5c'); return; }
+    g.factionRep -= item.cost;
+    setShopOwned((prev) => [...prev, item.id]);
+    g.toast(`已解锁 ${item.name}`, '#ffb84d');
+    SFX.sfxLevelUp();
+  };
+
   const onChooseFaction = (fid) => {
     setFactionId(fid);
     setAllianceModalOpen(false);
@@ -302,13 +319,6 @@ export default function GameView({ name, initialSave, playerId, setPlayerId, onS
   const faction = factionId ? getFaction(factionId) : null;
   const activeChapter = QUESTS.find(q => !completedQuests.includes(q.id) && hud.day >= q.days[0]);
 
-  const fireBtn = (label, onPress, color, testid) => (
-    <button data-testid={testid} onClick={onPress} className="btn-neon" style={{
-      borderColor: color, color, padding: '6px 10px', margin: 0, fontSize: 10,
-      letterSpacing: '0.15em', minWidth: 'auto', width: 'auto',
-    }}>{label}</button>
-  );
-
   return (
     <div className="game-wrap">
       <canvas ref={canvasRef} className="game-canvas" data-testid="game-canvas" />
@@ -317,7 +327,16 @@ export default function GameView({ name, initialSave, playerId, setPlayerId, onS
 
       {!allianceModalOpen && (
         <div className="hud-top" data-testid="hud-top">
-          {hud.raidMode ? (
+          {hud.onlineMode ? (
+            <>
+              <div className="hud-pill" style={{ borderColor: '#00f0ff', color: '#00f0ff' }}>实时 1v1</div>
+              <div className="hud-pill amber" data-testid="online-timer">⏱ <span className="v">{Math.max(0, Math.ceil(hud.onlineMatchTimer || 0))}s</span></div>
+              <div className="hud-pill red" data-testid="peer-info">
+                vs {hud.peerName} · HP <span className="v">{Math.ceil(hud.peerHp || 0)}/{hud.peerHpMax || 100}</span>
+              </div>
+              <div className="hud-pill" data-testid="hud-score">分数 <span className="v">{hud.score.toLocaleString()}</span></div>
+            </>
+          ) : hud.raidMode ? (
             <>
               <div className="hud-pill amber" data-testid="raid-mode-label">副本 · {raidDef?.name || ''}</div>
               <div className="hud-pill" data-testid="hud-score">分数 <span className="v">{hud.score.toLocaleString()}</span></div>
@@ -405,37 +424,38 @@ export default function GameView({ name, initialSave, playerId, setPlayerId, onS
               <span className="key">WASD</span>移动
               <span className="key">E</span>劫持
               <span className="key">T</span>科技
-              {!isInstance && <><span className="key">Q</span>任务<span className="key">J</span>交易<span className="key">B</span>建造<span className="key">L</span>同盟</>}
-              <span className="key">M</span>方舟
+              {!isInstance && <><span className="key">Q</span>任务<span className="key">J</span>交易<span className="key">B</span>建造<span className="key">L</span>同盟<span className="key">K</span>商店</>}
+              {!onlineMode && <span className="key">M</span>}{!onlineMode && '方舟'}
             </div>
           )}
         </div>
       )}
 
-      {/* Mute button is now rendered globally in App.js */}
-
       {techOpen && (
         <TechTree owned={hud.ownedTech} resources={hud.resources} onClose={() => setTechOpen(false)} onUnlock={handleUnlock} />
       )}
-
       {questOpen && (
         <QuestLog day={hud.day} completed={completedQuests} factionId={factionId} factionRep={hud.factionRep} onClose={() => setQuestOpen(false)} />
       )}
-
       {tradeOpen && (
         <TradeCenter day={hud.day} faction={faction} resources={hud.resources} onTrade={handleTrade} onClose={() => setTradeOpen(false)} />
       )}
-
       {allianceOpen && (
         <AllianceCenter
-          playerId={playerId}
-          playerName={name}
-          factionId={factionId}
-          allianceId={allianceId}
+          playerId={playerId} playerName={name} factionId={factionId} allianceId={allianceId}
           resources={hud.resources}
           onJoin={(aid) => setAllianceId(aid)}
           onContribute={handleAllianceContribute}
           onClose={() => setAllianceOpen(false)}
+        />
+      )}
+      {shopOpen && (
+        <RepShop
+          factionId={factionId}
+          factionRep={hud.factionRep}
+          ownedItems={shopOwned}
+          onBuy={handleShopBuy}
+          onClose={() => setShopOpen(false)}
         />
       )}
 
@@ -443,7 +463,7 @@ export default function GameView({ name, initialSave, playerId, setPlayerId, onS
         <MobileControls
           game={gameRef.current}
           onTechToggle={() => setTechOpen(v => !v)}
-          onQuestToggle={() => setQuestOpen(v => !v)}
+          onQuestToggle={() => !isInstance && setQuestOpen(v => !v)}
           onTradeToggle={() => !isInstance && setTradeOpen(v => !v)}
           onBuildRelay={() => gameRef.current && gameRef.current.buildRelayStation()}
           onExitArk={() => {

@@ -1,9 +1,12 @@
-from fastapi import FastAPI, APIRouter, HTTPException
+from fastapi import FastAPI, APIRouter, HTTPException, WebSocket, WebSocketDisconnect
 from dotenv import load_dotenv
 from starlette.middleware.cors import CORSMiddleware
 from motor.motor_asyncio import AsyncIOMotorClient
 import os
 import logging
+import asyncio
+import random
+import string
 from pathlib import Path
 from pydantic import BaseModel, Field
 from typing import List, Optional, Dict, Any
@@ -223,6 +226,123 @@ async def submit_score(req: SaveRequest):
 async def get_leaderboard():
     rows = await db.leaderboard.find({}, {"_id": 0}).sort("score", -1).to_list(50)
     return rows
+
+
+# ---------- Faction Championship ----------
+@api_router.get("/factions/standings")
+async def faction_standings():
+    """Aggregate season scores by faction."""
+    pipeline = [
+        {"$match": {"faction": {"$ne": None}}},
+        {"$group": {
+            "_id": "$faction",
+            "total_score": {"$sum": "$score"},
+            "max_score": {"$max": "$score"},
+            "members": {"$addToSet": "$name"},
+            "completed": {"$sum": {"$cond": ["$season_completed", 1, 0]}},
+            "kills": {"$sum": "$pvp_kills"},
+        }},
+    ]
+    results = []
+    async for row in db.leaderboard.aggregate(pipeline):
+        results.append({
+            "faction": row["_id"],
+            "total_score": row.get("total_score", 0),
+            "max_score": row.get("max_score", 0),
+            "member_count": len(row.get("members", [])),
+            "completed_count": row.get("completed", 0),
+            "kills": row.get("kills", 0),
+        })
+    results.sort(key=lambda x: x["total_score"], reverse=True)
+    return results
+
+
+# ---------- WebSocket PvP ----------
+class PvPRoom:
+    def __init__(self, code: str):
+        self.code = code
+        self.host: Optional[WebSocket] = None
+        self.guest: Optional[WebSocket] = None
+        self.host_info = {}
+        self.guest_info = {}
+        self.started = False
+
+PVP_ROOMS: Dict[str, PvPRoom] = {}
+
+
+def gen_room_code() -> str:
+    while True:
+        code = ''.join(random.choices(string.ascii_uppercase + string.digits, k=4))
+        if code not in PVP_ROOMS:
+            return code
+
+
+async def send_safe(ws: Optional[WebSocket], data: dict):
+    if not ws:
+        return
+    try:
+        await ws.send_json(data)
+    except Exception:
+        pass
+
+
+@app.websocket("/api/ws/pvp")
+async def pvp_websocket(ws: WebSocket):
+    await ws.accept()
+    role: Optional[str] = None
+    room: Optional[PvPRoom] = None
+    try:
+        while True:
+            msg = await ws.receive_json()
+            t = msg.get("type")
+            if t == "create":
+                code = gen_room_code()
+                room = PvPRoom(code)
+                room.host = ws
+                room.host_info = {"name": msg.get("name") or "Host", "faction": msg.get("faction")}
+                role = "host"
+                PVP_ROOMS[code] = room
+                await ws.send_json({"type": "created", "code": code})
+            elif t == "join":
+                code = (msg.get("code") or "").upper().strip()
+                rm = PVP_ROOMS.get(code)
+                if not rm:
+                    await ws.send_json({"type": "error", "message": "房间不存在"})
+                    continue
+                if rm.guest is not None:
+                    await ws.send_json({"type": "error", "message": "房间已满"})
+                    continue
+                rm.guest = ws
+                rm.guest_info = {"name": msg.get("name") or "Guest", "faction": msg.get("faction")}
+                rm.started = True
+                room = rm
+                role = "guest"
+                # Notify both players
+                await send_safe(rm.host, {"type": "matched", "role": "host", "peer": rm.guest_info})
+                await send_safe(rm.guest, {"type": "matched", "role": "guest", "peer": rm.host_info})
+            elif t in ("state", "bullet", "hit", "end"):
+                if not room:
+                    continue
+                peer = room.guest if role == "host" else room.host
+                relayed = {**msg, "from": role}
+                await send_safe(peer, relayed)
+            elif t == "leave":
+                break
+    except WebSocketDisconnect:
+        pass
+    except Exception as e:
+        logging.warning(f"WS error: {e}")
+    finally:
+        # Notify peer of departure & clean room
+        if room:
+            peer = room.guest if role == "host" else room.host
+            await send_safe(peer, {"type": "peer_left"})
+            # Remove room
+            PVP_ROOMS.pop(room.code, None)
+        try:
+            await ws.close()
+        except Exception:
+            pass
 
 
 app.include_router(api_router)

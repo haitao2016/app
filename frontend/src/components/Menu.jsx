@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 
-export default function Menu({ saveData, onNewGame, onContinue, onLeaderboard, onPvP, onRaid }) {
+export default function Menu({ saveData, onNewGame, onContinue, onLeaderboard, onPvP, onRaid, onOnlinePvP, onChampionship }) {
   const [name, setName] = useState(saveData?.name || '');
   const [err, setErr] = useState('');
 
@@ -14,6 +14,7 @@ export default function Menu({ saveData, onNewGame, onContinue, onLeaderboard, o
   const handleStart = () => { const n = validate(); if (n) onNewGame(n); };
   const handlePvP = () => { const n = validate(); if (n) onPvP(n); };
   const handleRaid = () => { const n = validate(); if (n) onRaid(n); };
+  const handleOnline = () => { const n = validate(); if (n) onOnlinePvP(n); };
 
   return (
     <div className="menu-wrap">
@@ -53,7 +54,15 @@ export default function Menu({ saveData, onNewGame, onContinue, onLeaderboard, o
         </button>
 
         <button className="btn-neon" style={{ borderColor: '#ff3a5c', color: '#ff3a5c' }} data-testid="pvp-btn" onClick={handlePvP}>
-          异 步 突 袭 · PvP
+          异 步 突 袭 · PvE
+        </button>
+
+        <button className="btn-neon" style={{ borderColor: '#00f0ff', color: '#00f0ff' }} data-testid="online-pvp-btn" onClick={handleOnline}>
+          实 时 1v1 · 在 线 PvP
+        </button>
+
+        <button className="btn-neon" style={{ borderColor: '#ff3df0', color: '#ff3df0' }} data-testid="championship-btn" onClick={onChampionship}>
+          阵 营 赛 季 争 霸 赛
         </button>
 
         <button className="btn-neon amber" data-testid="leaderboard-btn" onClick={onLeaderboard}>
@@ -62,7 +71,7 @@ export default function Menu({ saveData, onNewGame, onContinue, onLeaderboard, o
       </div>
 
       <div style={{ position: 'absolute', bottom: 16, color: 'var(--text-dim)', fontSize: 10, letterSpacing: '0.18em', textAlign: 'center', width: '100%' }}>
-        WASD 移动 · 鼠标瞄准/自动开火 · E 劫持 · T 科技 · Q 任务 · J 交易 · B 建造 · L 同盟 · M 方舟
+        WASD 移动 · 鼠标瞄准/自动开火 · E 劫持 · T 科技 · Q 任务 · J 交易 · B 建造 · L 同盟 · K 商店 · M 方舟
       </div>
     </div>
   );

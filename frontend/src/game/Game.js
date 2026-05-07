@@ -42,6 +42,14 @@ export class Game {
     this.pvpMode = !!opts.pvpMode;
     this.raidMode = !!opts.raidMode;
     this.raidDef = opts.raidDef || null;
+    this.onlineMode = !!opts.onlineMode;
+    this.onlineWs = opts.onlineWs || null;
+    this.onlineRole = opts.onlineRole || null;
+    this.onlinePeer = opts.onlinePeer || null;
+    this.onlineEnded = false;
+    this.peerPlayer = null; // {x,y,angle,hp,name,faction}
+    this.peerBullets = []; // bullets fired by remote
+    this.lastNetSend = 0;
     this.pvpTimer = 300;
     this.pvpOpponent = opts.pvpOpponent || null;
     this.pvpKills = 0;
@@ -178,8 +186,23 @@ export class Game {
   }
 
   spawnInitial() {
+    if (this.onlineMode) {
+      // Online 1v1: empty arena, peer is the only enemy
+      this.peerPlayer = {
+        x: 0, y: -200,
+        angle: Math.PI / 2,
+        hp: 100, hpMax: 100,
+        shield: 0, shieldMax: 0,
+        name: this.onlinePeer?.name || 'Peer',
+        faction: this.onlinePeer?.faction,
+        firePulse: 0,
+      };
+      this.onlineMatchTimer = 180;
+      this.onlineMatchEnded = false;
+      this.bindOnlineWs();
+      return;
+    }
     if (this.raidMode && this.raidDef) {
-      // Raid mode: spawn a single boss + minions, no asteroids
       this.spawnBoss(this.raidDef.bossId);
       const diff = this.raidDef.difficulty;
       const minions = 3 + diff * 2;
@@ -192,7 +215,6 @@ export class Game {
       return;
     }
     if (this.pvpMode) {
-      // PvP raid: small arena with elite enemies
       const lv = this.pvpOpponent?.level || 1;
       const eliteCount = 5 + lv * 2;
       const aberCount = 2 + lv;
@@ -200,7 +222,6 @@ export class Game {
       for (let i = 0; i < eliteCount; i++) this.spawnEnemy('drone', 'middle');
       for (let i = 0; i < aberCount; i++) this.spawnEnemy('aberration', 'inner');
       for (let i = 0; i < guardCount; i++) this.spawnEnemy('guard', 'inner');
-      // Boost enemy stats based on opponent
       const boost = 1 + lv * 0.15;
       for (const e of this.enemies) {
         e.hp *= boost; e.hpMax *= boost;
@@ -208,13 +229,77 @@ export class Game {
       }
       return;
     }
-    // Asteroids around outer ring
     for (let i = 0; i < 30; i++) this.spawnAsteroid('outer');
     for (let i = 0; i < 20; i++) this.spawnAsteroid('middle');
-    // Some enemies in middle and inner
     for (let i = 0; i < 8; i++) this.spawnEnemy('drone', 'middle');
     for (let i = 0; i < 4; i++) this.spawnEnemy('aberration', 'inner');
     for (let i = 0; i < 2; i++) this.spawnEnemy('guard', 'inner');
+  }
+
+  bindOnlineWs() {
+    const ws = this.onlineWs;
+    if (!ws) return;
+    ws.onmessage = (ev) => {
+      try {
+        const m = JSON.parse(ev.data);
+        if (m.type === 'state') {
+          if (this.peerPlayer) {
+            this.peerPlayer.x = m.x;
+            this.peerPlayer.y = m.y;
+            this.peerPlayer.angle = m.angle;
+            this.peerPlayer.hp = m.hp;
+            this.peerPlayer.hpMax = m.hpMax || this.peerPlayer.hpMax;
+            this.peerPlayer.shield = m.shield || 0;
+            this.peerPlayer.shieldMax = m.shieldMax || 0;
+            if (m.fire) this.peerPlayer.firePulse = 0.15;
+          }
+        } else if (m.type === 'bullet') {
+          this.peerBullets.push({
+            x: m.x, y: m.y, vx: m.vx, vy: m.vy,
+            life: m.life || 1, dmg: m.dmg, color: '#ff3a5c',
+          });
+        } else if (m.type === 'hit') {
+          // Peer dealt damage to me
+          const reduced = m.dmg * (1 - this.stats.dmgReduce);
+          if (this.player.shield > 0) {
+            const absorbed = Math.min(this.player.shield, reduced);
+            this.player.shield -= absorbed;
+            this.player.hp -= Math.max(0, reduced - absorbed);
+          } else {
+            this.player.hp -= reduced;
+          }
+          this.player.hitFlash = 0.18;
+          SFX.sfxHit();
+        } else if (m.type === 'end' || m.type === 'peer_left') {
+          if (!this.onlineEnded) {
+            this.onlineEnded = true;
+            const peerHp = this.peerPlayer?.hp || 0;
+            const myWin = m.type === 'peer_left' || peerHp <= 0;
+            this.toast(myWin ? '在线对战胜利!' : '在线对战失败', myWin ? '#00f0ff' : '#ff3a5c');
+            (myWin ? SFX.sfxVictory : SFX.sfxDeath)();
+            setTimeout(() => {
+              this.opts.onSeasonEnd && this.opts.onSeasonEnd({ onlineWin: myWin });
+              this.stop();
+            }, 1500);
+          }
+        }
+      } catch { /* */ }
+    };
+    ws.onclose = () => {
+      if (!this.onlineEnded) {
+        this.onlineEnded = true;
+        this.toast('对手已断开', '#ff3a5c');
+        setTimeout(() => {
+          this.opts.onSeasonEnd && this.opts.onSeasonEnd({ onlineWin: true });
+          this.stop();
+        }, 1200);
+      }
+    };
+  }
+
+  sendNet(data) {
+    if (!this.onlineWs || this.onlineWs.readyState !== 1) return;
+    try { this.onlineWs.send(JSON.stringify(data)); } catch { /* */ }
   }
 
   spawnBoss(bossId) {
@@ -267,6 +352,71 @@ export class Game {
     SFX.sfxClone();
     this.toast(`数据吞噬成功 · 克隆 ${kind === 'drone' ? '无人机' : kind === 'aberration' ? '畸变体' : '守卫'} 加入舰队`, '#7adfff');
     return true;
+  }
+
+  updateOnline(dt) {
+    // Send my state to peer at 15Hz
+    this.lastNetSend += dt;
+    if (this.lastNetSend >= 1 / 15) {
+      this.lastNetSend = 0;
+      this.sendNet({
+        type: 'state',
+        x: this.player.x, y: this.player.y, angle: this.player.angle,
+        hp: this.player.hp, hpMax: this.player.hpMax,
+        shield: this.player.shield, shieldMax: this.player.shieldMax,
+      });
+    }
+
+    // Update peer bullets, check if they hit me
+    for (const b of this.peerBullets) {
+      b.x += b.vx * dt;
+      b.y += b.vy * dt;
+      b.life -= dt;
+      if (Math.hypot(b.x - this.player.x, b.y - this.player.y) < 14) {
+        const reduced = b.dmg * (1 - this.stats.dmgReduce);
+        if (this.player.shield > 0) {
+          const absorbed = Math.min(this.player.shield, reduced);
+          this.player.shield -= absorbed;
+          this.player.hp -= Math.max(0, reduced - absorbed);
+        } else {
+          this.player.hp -= reduced;
+        }
+        this.player.hitFlash = 0.18;
+        SFX.sfxHit();
+        b.dead = true;
+      }
+    }
+    this.peerBullets = this.peerBullets.filter(b => !b.dead && b.life > 0);
+
+    // Check if my bullets hit peer (treat peer as "enemy")
+    if (this.peerPlayer && this.peerPlayer.hp > 0) {
+      for (const b of this.bullets) {
+        if (b.dead) continue;
+        if (Math.hypot(b.x - this.peerPlayer.x, b.y - this.peerPlayer.y) < 16) {
+          // Send hit event to peer
+          this.sendNet({ type: 'hit', dmg: b.dmg });
+          // Apply locally to peer (predicted)
+          this.peerPlayer.hp = Math.max(0, this.peerPlayer.hp - b.dmg);
+          this.spark(b.x, b.y, '#fff');
+          b.dead = true;
+          if (this.peerPlayer.hp <= 0 && !this.onlineEnded) {
+            this.onlineEnded = true;
+            this.score += 2000;
+            this.toast('在线对战胜利!', '#00f0ff');
+            SFX.sfxVictory();
+            this.sendNet({ type: 'end', winner: this.onlineRole });
+            setTimeout(() => {
+              this.opts.onSeasonEnd && this.opts.onSeasonEnd({ onlineWin: true });
+              this.stop();
+            }, 1500);
+          }
+        }
+      }
+    }
+    // Decay peer fire pulse
+    if (this.peerPlayer && this.peerPlayer.firePulse > 0) {
+      this.peerPlayer.firePulse -= dt;
+    }
   }
 
   updateClones(dt) {
@@ -414,7 +564,25 @@ export class Game {
   }
 
   update(dt) {
-    // Raid mode (副本)
+    // Online 1v1 mode
+    if (this.onlineMode) {
+      this.onlineMatchTimer = Math.max(0, this.onlineMatchTimer - dt);
+      if (this.onlineMatchTimer <= 0 && !this.onlineEnded) {
+        this.onlineEnded = true;
+        // tie-breaker: whoever has higher hp wins
+        const myHp = this.player.hp;
+        const peerHp = this.peerPlayer?.hp || 0;
+        const myWin = myHp >= peerHp;
+        this.sendNet({ type: 'end', winner: myWin ? this.onlineRole : (this.onlineRole === 'host' ? 'guest' : 'host') });
+        this.toast(myWin ? '时间到 · 你胜利!' : '时间到 · 你失败', myWin ? '#00f0ff' : '#ff3a5c');
+        setTimeout(() => {
+          this.opts.onSeasonEnd && this.opts.onSeasonEnd({ onlineWin: myWin });
+          this.stop();
+        }, 1500);
+      }
+    }
+
+    // Raid mode
     if (this.raidMode) {
       const liveEnemies = this.enemies.filter(e => !e.dead).length;
       if (liveEnemies === 0 && !this.pvpComplete) {
@@ -452,8 +620,8 @@ export class Game {
           this.stop();
         }, 1500);
       }
-    } else {
-      // Day clock (only in main season)
+    } else if (!this.onlineMode) {
+      // Day clock (only in main season — skip in online/raid/pvp)
       this.dayTimer += dt;
       if (this.dayTimer >= this.dayLength) {
         this.dayTimer = 0;
@@ -461,7 +629,6 @@ export class Game {
         this.spawnEnemy('drone', 'middle');
         if (this.day % 2 === 0) this.spawnEnemy('aberration', 'inner');
         if (this.day % 4 === 0) this.spawnEnemy('guard', 'inner');
-        // Boss day triggers
         if (this.day === 6 && !this.bossesSpawned.has('echo')) { this.bossesSpawned.add('echo'); this.spawnBoss('echo'); }
         if (this.day === 11 && !this.bossesSpawned.has('swarm')) { this.bossesSpawned.add('swarm'); this.spawnBoss('swarm'); }
         if (this.day === 15 && !this.bossesSpawned.has('core')) { this.bossesSpawned.add('core'); this.spawnBoss('core'); }
@@ -490,6 +657,8 @@ export class Game {
     // Bullets
     this.updateBullets(dt);
     this.updateEBullets(dt);
+    // Online: update peer bullets and check own hit
+    if (this.onlineMode) this.updateOnline(dt);
     // Particles
     for (const p of this.particles) { p.x += p.vx * dt; p.y += p.vy * dt; p.t -= dt; }
     this.particles = this.particles.filter(p => p.t > 0);
@@ -549,6 +718,11 @@ export class Game {
       bossesKilled: [...this.bossesKilled],
       pvpMode: this.pvpMode,
       raidMode: this.raidMode,
+      onlineMode: this.onlineMode,
+      onlineMatchTimer: this.onlineMatchTimer,
+      peerHp: this.peerPlayer?.hp,
+      peerHpMax: this.peerPlayer?.hpMax,
+      peerName: this.peerPlayer?.name,
       pvpTimer: this.pvpTimer,
       pvpKills: this.pvpKills,
       inRelayAura: this.inRelayAura(),
@@ -649,15 +823,16 @@ export class Game {
     const offsets = this.stats.splitShot ? [-0.12, 0, 0.12] : [0];
     for (const off of offsets) {
       const a = ang + off;
-      this.bullets.push({
-        x: this.player.x + Math.cos(a) * 18,
-        y: this.player.y + Math.sin(a) * 18,
-        vx: Math.cos(a) * speed,
-        vy: Math.sin(a) * speed,
-        life: this.stats.range / speed,
-        dmg,
-        pierce: this.stats.pierce,
-      });
+      const bx = this.player.x + Math.cos(a) * 18;
+      const by = this.player.y + Math.sin(a) * 18;
+      const vx = Math.cos(a) * speed;
+      const vy = Math.sin(a) * speed;
+      const life = this.stats.range / speed;
+      this.bullets.push({ x: bx, y: by, vx, vy, life, dmg, pierce: this.stats.pierce });
+      // Broadcast bullet to peer in online mode
+      if (this.onlineMode) {
+        this.sendNet({ type: 'bullet', x: bx, y: by, vx, vy, life, dmg });
+      }
     }
     SFX.sfxFire();
   }
@@ -950,10 +1125,16 @@ export class Game {
     // Bullets
     for (const b of this.bullets) this.drawBullet(ctx, b, '#00f0ff');
     for (const b of this.eBullets) this.drawBullet(ctx, b, b.color || '#ff3a5c');
+    // Peer bullets in online mode
+    if (this.onlineMode) {
+      for (const b of this.peerBullets) this.drawBullet(ctx, b, '#ff8aae');
+    }
     // Particles
     for (const p of this.particles) this.drawParticle(ctx, p);
     // Player
     this.drawPlayer(ctx);
+    // Peer player (online mode)
+    if (this.onlineMode && this.peerPlayer) this.drawPeerPlayer(ctx);
 
     ctx.restore();
 
@@ -1260,6 +1441,40 @@ export class Game {
     ctx.fillStyle = p.color;
     ctx.fillRect(p.x, p.y, 2, 2);
     ctx.restore();
+  }
+
+  drawPeerPlayer(ctx) {
+    const p = this.peerPlayer;
+    if (!p) return;
+    ctx.save();
+    ctx.translate(p.x, p.y);
+    ctx.rotate(p.angle);
+    ctx.fillStyle = '#ff3a5c';
+    ctx.shadowColor = '#ff3a5c';
+    ctx.shadowBlur = p.firePulse > 0 ? 24 : 14;
+    ctx.beginPath();
+    ctx.moveTo(16, 0);
+    ctx.lineTo(-10, 9);
+    ctx.lineTo(-6, 0);
+    ctx.lineTo(-10, -9);
+    ctx.closePath();
+    ctx.fill();
+    ctx.fillStyle = '#fff';
+    ctx.shadowBlur = 0;
+    ctx.beginPath(); ctx.arc(2, 0, 2, 0, TAU); ctx.fill();
+    ctx.restore();
+    // HP/shield bars + name
+    const w = 50;
+    const ratio = (p.hp || 0) / Math.max(1, p.hpMax || 100);
+    ctx.fillStyle = 'rgba(0,0,0,0.6)';
+    ctx.fillRect(p.x - w / 2, p.y - 28, w, 4);
+    ctx.fillStyle = '#ff3a5c';
+    ctx.fillRect(p.x - w / 2, p.y - 28, w * ratio, 4);
+    ctx.fillStyle = '#fff';
+    ctx.font = '600 11px Orbitron, monospace';
+    ctx.textAlign = 'center';
+    ctx.fillText(`⚔ ${p.name}`, p.x, p.y - 36);
+    ctx.textAlign = 'left';
   }
 
   drawPlayer(ctx) {

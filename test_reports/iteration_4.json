@@ -1,0 +1,43 @@
+{
+  "summary": "Star Sea Expedition v4 (WebSocket 1v1 PvP + Faction Championship + Faction Reputation Shop) tested end-to-end. Backend 18/18 pytest passing (12 legacy + 6 new v4). New v4 backend tests cover: faction-standings aggregation (sorted desc, fields total_score/max_score/member_count/completed_count/kills), shop_items field accepted via /api/game/save, WebSocket /api/ws/pvp full lifecycle - create returns 4-char uppercase code, join with valid code matches both sides with role+peer payload, state/bullet/hit messages relay between paired clients with from=role tag, host disconnect triggers peer_left to guest, invalid code returns error, third joiner on full room rejected. Frontend verified end-to-end: Menu shows 6 buttons (start/raid/pvp/online-pvp/championship/leaderboard, +continue when save exists = 7 total per spec); FactionChampionship overlay renders ruling-faction card (Scholars Circle leading with 15,600 score, motto banner, +5% next-season bonus message) plus 3 championship-row-{faction_id} entries with all aggregation fields (members/max/completed/kills) and progress bars; OnlinePvPLobby fills name and opens overlay with create+join inputs, online-create-btn opens WebSocket and shows online-room-code (e.g. H08C); two-browser-context test successful: Host creates code -> Guest fills code + clicks online-join-btn -> BOTH transition to game canvas, online HUD shows online-timer (180s = 3min), peer-info ('vs GuestBob HP 100/100' / 'vs HostAlice HP 100/100' on respective sides), and hud-score; REP shop opens with K key in main game (non-instance mode), shows shop-rep-bar (0 REP) + 4 faction-filtered shop items (badge_basic/engine_glow/scholars_skin/scholar gift) with REP costs displayed; zero JS console errors throughout the entire flow.",
+  "backend_issues": {"critical": [], "minor": []},
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [],
+    "design_issues": [
+      {"screen": "FactionChampionship row ranks", "issues": ["Rank label `#{i+1}` can briefly show '#1' on multiple rows during the API loading transition (rows=null -> all 0 -> sort) before the API response settles. Final state is correct (Scholars #1 at 15,600). Minor cosmetic flicker; no functional impact."]},
+      {"screen": "FactionChampionship ruling-faction render", "issues": ["ruling-faction div is gated on `ruler.total_score > 0`, so on first render (rows=null, all factions zero-filled) it does NOT appear. It correctly renders after API response. Tests must wait_for_selector. Acceptable behavior but a brief skeleton/'统治阵营 (待定)' placeholder would improve perceived loading."]}
+    ]
+  },
+  "test_report_links": [
+    "/app/backend/tests/test_backend.py",
+    "/app/backend/tests/test_v4_websocket.py",
+    "/app/backend/tests/conftest.py",
+    "/app/test_reports/pytest/results.xml"
+  ],
+  "action_items": [],
+  "critical_code_review_comments": [
+    "Backend WebSocket /api/ws/pvp is mounted on the FastAPI app directly (not via api_router) and uses the explicit path /api/ws/pvp - correct, since APIRouter doesn't accept WebSocket directly with prefix. Routing through Kubernetes ingress works because path starts with /api.",
+    "PvPRoom dict uses in-memory state (PVP_ROOMS) - acceptable for single-instance preview. In a horizontally-scaled prod, this would need Redis pub/sub. Not blocking for MVP.",
+    "WebSocket auto-cleanup on disconnect (finally block pops room) prevents memory leak - good. Notifies peer of peer_left correctly.",
+    "send_safe wraps send_json in try/except so a closed peer doesn't crash relay - good defensive coding.",
+    "Faction standings aggregation pipeline is correct: $group with $addToSet for unique members, $sum for kills/completed/total, $max for max_score; sorted in Python after - clean approach.",
+    "SaveRequest model does NOT declare shop_items in its schema, but Pydantic's default 'ignore extra' silently accepts it (returns 200). Field is also NOT persisted. If shop_items must be loaded back across sessions, add `shop_items: Optional[List[str]] = None` to SaveRequest and persist it in the doc dict in save_game(). Currently a no-op write.",
+    "OnlinePvPLobby correctly converts http(s)->ws(s) for the WebSocket URL; relies on REACT_APP_BACKEND_URL - no hardcoded URLs.",
+    "FactionChampionship: ruling-faction has good visual hierarchy but only renders post-fetch; consider showing skeleton during rows===null.",
+    "Game.js continues to grow with onlineMode + peerPlayer + WS message handlers - file is now likely >1000 lines. Strong refactor candidate to split into game/online.js, game/render.js, game/entities.js modules. Tech debt, not blocking.",
+    "All env vars properly used (REACT_APP_BACKEND_URL frontend, MONGO_URL/DB_NAME backend); no hardcoded URLs/ports.",
+    "data-testid coverage is excellent: every interactive/key info element has one (online-pvp-overlay, online-room-code, online-create-btn, online-join-btn, online-code-input, online-timer, peer-info, championship-overlay, ruling-faction, championship-row-{id}, shop-overlay, shop-rep-bar, shop-item-{id}, etc.)."
+  ],
+  "updated_files": [
+    "/app/backend/tests/test_v4_websocket.py (new)",
+    "/app/backend/tests/conftest.py (new, asyncio policy fixture)"
+  ],
+  "success_rate": {"backend": "100% (18/18 pytest including WebSocket lifecycle)", "frontend": "100% (Menu/Championship/OnlineLobby/2-tab match/Online HUD/REP shop K-key all verified, zero console errors)"},
+  "test_credentials": "N/A - no auth in app",
+  "seed_data_creation": "v4 tests created TEST_FS_*, TEST_SHOP_* prefixed leaderboard/save entries via API; transient PvP rooms auto-cleaned on disconnect.",
+  "retest_needed": false,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "v4 (WebSocket 1v1 + Faction Championship + REP Shop) is fully verified. Backend WS endpoint at /api/ws/pvp with create/join/state/bullet/hit/leave/peer_left protocol works end-to-end. Two-browser test confirmed real WebSocket relay (host bullet -> guest receives, and vice versa). Two minor open observations: (1) shop_items is accepted by /api/game/save but NOT persisted (Pydantic ignores; field not in SaveRequest model); add `shop_items: Optional[List[str]] = None` to SaveRequest if cross-session shop unlock persistence is needed. (2) FactionChampionship ruling-faction has brief loading flicker - cosmetic only. All other v1/v2/v3 flows still pass (no regressions).",
+  "rca of the issue": "N/A - no bugs found"
+}
