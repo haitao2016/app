@@ -17,7 +17,7 @@ const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 export class Game {
   constructor(canvas, opts) {
     this.canvas = canvas;
-    this.ctx = canvas.getContext('2d');
+    this.ctx = canvas.getContext('2d', { willReadFrequently: false });
     this.opts = opts; // { onUpdate, onSeasonEnd, ownedTech, name, initial }
     this.running = false;
     this.lastTs = 0;
