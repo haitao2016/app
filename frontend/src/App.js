@@ -6,9 +6,11 @@ import Leaderboard from './components/Leaderboard';
 import GameOver from './components/GameOver';
 import PvPSelect from './components/PvPSelect';
 import RaidSelect from './components/RaidSelect';
+import * as SFX from './game/audio';
 
 const STORAGE_KEY = 'starsea_player_id';
 const SAVE_KEY = 'starsea_save';
+const MUTE_KEY = 'starsea_muted';
 
 export default function App() {
   const [screen, setScreen] = useState('menu');
@@ -19,6 +21,17 @@ export default function App() {
   const [pvpOpponent, setPvpOpponent] = useState(null);
   const [raidDef, setRaidDef] = useState(null);
   const [pvpName, setPvpName] = useState('');
+  const [muted, setMuted] = useState(localStorage.getItem(MUTE_KEY) === '1');
+
+  useEffect(() => {
+    SFX.setMuted(muted);
+  }, [muted]);
+
+  const toggleMute = () => {
+    const next = !muted;
+    setMuted(next);
+    localStorage.setItem(MUTE_KEY, next ? '1' : '0');
+  };
 
   useEffect(() => {
     const raw = localStorage.getItem(SAVE_KEY);
@@ -78,6 +91,21 @@ export default function App() {
   return (
     <div className="App">
       <div className="starfield" />
+      <button
+        data-testid="mute-btn"
+        onClick={toggleMute}
+        title={muted ? '已静音 — 点击恢复' : '点击静音'}
+        style={{
+          position: 'fixed', top: 12, right: 12, zIndex: 100,
+          background: 'rgba(8,6,24,0.78)',
+          border: `1px solid ${muted ? 'rgba(255,58,92,0.6)' : 'rgba(0,240,255,0.6)'}`,
+          color: muted ? '#ff3a5c' : '#00f0ff',
+          width: 36, height: 36, fontSize: 16, borderRadius: 2,
+          cursor: 'pointer', fontFamily: 'inherit',
+        }}
+      >
+        {muted ? '🔇' : '🔊'}
+      </button>
       {screen === 'menu' && (
         <Menu
           saveData={saveData}

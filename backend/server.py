@@ -51,6 +51,8 @@ class SaveRequest(BaseModel):
     pvpMode: Optional[bool] = False
     pvp_win: Optional[bool] = False
     pvp_kills: Optional[int] = 0
+    raidMode: Optional[bool] = False
+    raid_win: Optional[bool] = False
     faction_rep: Optional[int] = 0
     alliance_id: Optional[str] = None
     clones: Optional[List[str]] = None
@@ -208,6 +210,8 @@ async def submit_score(req: SaveRequest):
         "is_pvp": bool(req.pvpMode),
         "pvp_win": bool(req.pvp_win),
         "pvp_kills": int(req.pvp_kills or 0),
+        "is_raid": bool(req.raidMode),
+        "raid_win": bool(req.raid_win),
         "submitted_at": datetime.now(timezone.utc).isoformat(),
     }
     await db.leaderboard.insert_one(entry)

@@ -293,12 +293,6 @@ export default function GameView({ name, initialSave, playerId, setPlayerId, onS
     SFX.sfxLevelUp();
   };
 
-  const toggleMute = () => {
-    const next = !muted;
-    setMuted(next);
-    SFX.setMuted(next);
-  };
-
   const zoneLabel = {
     outer: '外环 · 碎片浅滩 [安全区]',
     middle: '中环 · 湍流之环 [危险]',
@@ -418,22 +412,7 @@ export default function GameView({ name, initialSave, playerId, setPlayerId, onS
         </div>
       )}
 
-      {/* Mute button (top-right) */}
-      <button
-        data-testid="mute-btn"
-        onClick={toggleMute}
-        title={muted ? '已静音 — 点击恢复' : '点击静音'}
-        style={{
-          position: 'absolute', top: 12, right: 12, zIndex: 25,
-          background: 'rgba(8,6,24,0.78)',
-          border: `1px solid ${muted ? 'rgba(255,58,92,0.5)' : 'rgba(0,240,255,0.5)'}`,
-          color: muted ? '#ff3a5c' : '#00f0ff',
-          width: 36, height: 36, fontSize: 16, borderRadius: 2,
-          cursor: 'pointer', fontFamily: 'inherit',
-        }}
-      >
-        {muted ? '🔇' : '🔊'}
-      </button>
+      {/* Mute button is now rendered globally in App.js */}
 
       {techOpen && (
         <TechTree owned={hud.ownedTech} resources={hud.resources} onClose={() => setTechOpen(false)} onUnlock={handleUnlock} />
