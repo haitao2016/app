@@ -43,6 +43,14 @@ class SaveRequest(BaseModel):
     resources: Dict[str, int]
     unlocked_tech: List[str]
     season_completed: bool = False
+    # extended fields (optional)
+    died: Optional[bool] = False
+    faction: Optional[str] = None
+    completed_quests: Optional[List[str]] = None
+    bosses_killed: Optional[List[str]] = None
+    pvpMode: Optional[bool] = False
+    pvp_win: Optional[bool] = False
+    pvp_kills: Optional[int] = 0
 
 
 class LeaderboardEntry(BaseModel):
@@ -72,6 +80,9 @@ async def save_game(req: SaveRequest):
         "resources": req.resources,
         "unlocked_tech": req.unlocked_tech,
         "season_completed": req.season_completed,
+        "faction": req.faction,
+        "completed_quests": req.completed_quests or [],
+        "bosses_killed": req.bosses_killed or [],
         "updated_at": datetime.now(timezone.utc).isoformat(),
     }
     await db.saves.update_one({"player_id": pid}, {"$set": doc}, upsert=True)
@@ -94,6 +105,10 @@ async def submit_score(req: SaveRequest):
         "day": req.day,
         "ai_core_level": req.ai_core_level,
         "season_completed": req.season_completed,
+        "faction": req.faction,
+        "is_pvp": bool(req.pvpMode),
+        "pvp_win": bool(req.pvp_win),
+        "pvp_kills": int(req.pvp_kills or 0),
         "submitted_at": datetime.now(timezone.utc).isoformat(),
     }
     await db.leaderboard.insert_one(entry)

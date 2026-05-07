@@ -1,14 +1,24 @@
 import React, { useState } from 'react';
 
-export default function Menu({ saveData, onNewGame, onContinue, onLeaderboard }) {
+export default function Menu({ saveData, onNewGame, onContinue, onLeaderboard, onPvP }) {
   const [name, setName] = useState(saveData?.name || '');
   const [err, setErr] = useState('');
 
-  const handleStart = () => {
+  const validate = () => {
     const n = name.trim();
-    if (!n) { setErr('请输入指挥官代号'); return; }
-    if (n.length > 16) { setErr('代号不可超过 16 字符'); return; }
-    onNewGame(n);
+    if (!n) { setErr('请输入指挥官代号'); return null; }
+    if (n.length > 16) { setErr('代号不可超过 16 字符'); return null; }
+    return n;
+  };
+
+  const handleStart = () => {
+    const n = validate();
+    if (n) onNewGame(n);
+  };
+
+  const handlePvP = () => {
+    const n = validate();
+    if (n) onPvP(n);
   };
 
   return (
@@ -44,13 +54,17 @@ export default function Menu({ saveData, onNewGame, onContinue, onLeaderboard })
           </button>
         )}
 
+        <button className="btn-neon" style={{ borderColor: '#ff3a5c', color: '#ff3a5c' }} data-testid="pvp-btn" onClick={handlePvP}>
+          异 步 突 袭 · PvP
+        </button>
+
         <button className="btn-neon amber" data-testid="leaderboard-btn" onClick={onLeaderboard}>
           英 雄 名 录
         </button>
       </div>
 
-      <div style={{ position: 'absolute', bottom: 16, color: 'var(--text-dim)', fontSize: 10, letterSpacing: '0.3em' }}>
-        WASD 移动 · 鼠标瞄准 / 自动开火 · E 权限劫持 · T 科技树 · M 返回方舟
+      <div style={{ position: 'absolute', bottom: 16, color: 'var(--text-dim)', fontSize: 10, letterSpacing: '0.2em', textAlign: 'center', width: '100%' }}>
+        WASD 移动 · 鼠标瞄准/自动开火 · E 劫持 · T 科技 · Q 任务 · J 交易 · B 建造 · M 方舟
       </div>
     </div>
   );
