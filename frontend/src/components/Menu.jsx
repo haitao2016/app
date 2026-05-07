@@ -1,0 +1,57 @@
+import React, { useState } from 'react';
+
+export default function Menu({ saveData, onNewGame, onContinue, onLeaderboard }) {
+  const [name, setName] = useState(saveData?.name || '');
+  const [err, setErr] = useState('');
+
+  const handleStart = () => {
+    const n = name.trim();
+    if (!n) { setErr('请输入指挥官代号'); return; }
+    if (n.length > 16) { setErr('代号不可超过 16 字符'); return; }
+    onNewGame(n);
+  };
+
+  return (
+    <div className="menu-wrap">
+      <h1 className="menu-title" data-testid="menu-title">星海征途</h1>
+      <div className="menu-sub">STAR · SEA · EXPEDITION</div>
+      <p className="menu-slogan">
+        “我们出发时,星海尚未命名。<br/>
+        我们归来时,帝国已成尘埃。<br/>
+        但家,就在数据的尽头。”
+      </p>
+
+      <div className="menu-card">
+        <label className="label-dim">指挥官代号 / AI Core ID</label>
+        <input
+          className="input-neon"
+          data-testid="player-name-input"
+          placeholder="输入名称…"
+          value={name}
+          maxLength={16}
+          onChange={(e) => { setName(e.target.value); setErr(''); }}
+          onKeyDown={(e) => { if (e.key === 'Enter') handleStart(); }}
+        />
+        {err && <div style={{ color: '#ff3a5c', fontSize: 11, marginTop: 8, letterSpacing: '0.2em' }}>{err}</div>}
+
+        <button className="btn-neon" data-testid="start-game-btn" onClick={handleStart}>
+          启 动 新 赛 季
+        </button>
+
+        {saveData && (
+          <button className="btn-neon purple" data-testid="continue-btn" onClick={onContinue}>
+            继 续 [ 第 {saveData.day} 日 · {saveData.score.toLocaleString()} 分 ]
+          </button>
+        )}
+
+        <button className="btn-neon amber" data-testid="leaderboard-btn" onClick={onLeaderboard}>
+          英 雄 名 录
+        </button>
+      </div>
+
+      <div style={{ position: 'absolute', bottom: 16, color: 'var(--text-dim)', fontSize: 10, letterSpacing: '0.3em' }}>
+        WASD 移动 · 鼠标瞄准 / 自动开火 · E 权限劫持 · T 科技树 · M 返回方舟
+      </div>
+    </div>
+  );
+}
