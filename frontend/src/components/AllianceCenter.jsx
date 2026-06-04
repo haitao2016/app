@@ -27,7 +27,8 @@ export default function AllianceCenter({ playerId, playerName, factionId, allian
     } catch (e) { setErr('载入失败: ' + (e.message || '')); }
   };
 
-  useEffect(() => { refresh(); /* eslint-disable-next-line */ }, [allianceId]);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  useEffect(() => { refresh(); }, [allianceId]);
 
   const handleCreate = async () => {
     if (!name.trim()) { setErr('请输入联盟名称'); return; }
