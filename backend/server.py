@@ -1,7 +1,6 @@
 from fastapi import FastAPI, APIRouter, HTTPException, WebSocket, WebSocketDisconnect
 from dotenv import load_dotenv
 from starlette.middleware.cors import CORSMiddleware
-from motor.motor_asyncio import AsyncIOMotorClient
 import os
 import logging
 import asyncio
@@ -16,9 +15,169 @@ from datetime import datetime, timezone
 ROOT_DIR = Path(__file__).parent
 load_dotenv(ROOT_DIR / '.env')
 
-mongo_url = os.environ['MONGO_URL']
-client = AsyncIOMotorClient(mongo_url)
-db = client[os.environ['DB_NAME']]
+
+class MemoryCollection:
+    def __init__(self):
+        self._data = []
+
+    async def find_one(self, query: Dict, projection: Dict = None):
+        for doc in self._data:
+            match = True
+            for k, v in query.items():
+                if doc.get(k) != v:
+                    match = False
+                    break
+            if match:
+                result = dict(doc)
+                if projection:
+                    for key in list(result.keys()):
+                        if projection.get(key) == 0 and key != '_id':
+                            del result[key]
+                return result
+        return None
+
+    def find(self, query: Dict, projection: Dict = None):
+        results = []
+        for doc in self._data:
+            match = True
+            for k, v in query.items():
+                if doc.get(k) != v:
+                    match = False
+                    break
+            if match:
+                result = dict(doc)
+                if projection:
+                    for key in list(result.keys()):
+                        if projection.get(key) == 0 and key != '_id':
+                            del result[key]
+                results.append(result)
+        return FindCursor(results)
+
+    async def insert_one(self, doc: Dict):
+        if '_id' not in doc:
+            doc['_id'] = str(uuid.uuid4())
+        self._data.append(doc)
+
+    async def update_one(self, query: Dict, update: Dict, upsert: bool = False):
+        for doc in self._data:
+            match = True
+            for k, v in query.items():
+                if doc.get(k) != v:
+                    match = False
+                    break
+            if match:
+                if '$set' in update:
+                    doc.update(update['$set'])
+                return
+        if upsert:
+            new_doc = {**query}
+            if '$set' in update:
+                new_doc.update(update['$set'])
+            self._data.append(new_doc)
+
+    def aggregate(self, pipeline: List[Dict]):
+        docs = list(self._data)
+        for stage in pipeline:
+            if '$match' in stage:
+                match_query = stage['$match']
+                filtered = []
+                for doc in docs:
+                    match = True
+                    for field, condition in match_query.items():
+                        if isinstance(condition, dict):
+                            for op, value in condition.items():
+                                if op == '$ne':
+                                    if doc.get(field) == value:
+                                        match = False
+                                        break
+                        else:
+                            if doc.get(field) != condition:
+                                match = False
+                                break
+                    if match:
+                        filtered.append(doc)
+                docs = filtered
+            elif '$group' in stage:
+                group_by = stage['$group']['_id']
+                groups = {}
+                for doc in docs:
+                    key = doc.get(group_by)
+                    if key not in groups:
+                        groups[key] = {'_id': key, 'total_score': 0, 'max_score': 0, 'members': [], 'completed': 0, 'kills': 0}
+                    groups[key]['total_score'] += doc.get('score', 0)
+                    groups[key]['max_score'] = max(groups[key]['max_score'], doc.get('score', 0))
+                    if doc.get('name') and doc['name'] not in groups[key]['members']:
+                        groups[key]['members'].append(doc['name'])
+                    if doc.get('season_completed'):
+                        groups[key]['completed'] += 1
+                    groups[key]['kills'] += doc.get('pvp_kills', 0)
+                docs = list(groups.values())
+        return AggregateCursor(docs)
+
+
+class FindCursor:
+    def __init__(self, data: List[Dict]):
+        self._data = data
+        self._sort_key = None
+        self._sort_order = 1
+
+    def sort(self, key: str, order: int = 1):
+        self._sort_key = key
+        self._sort_order = order
+        return self
+
+    async def to_list(self, limit: int = None):
+        if self._sort_key:
+            self._data.sort(key=lambda x: x.get(self._sort_key, 0), reverse=(self._sort_order == -1))
+        if limit:
+            return self._data[:limit]
+        return self._data
+
+
+class AggregateCursor:
+    def __init__(self, data: List[Dict]):
+        self._data = data
+        self._index = 0
+
+    def __aiter__(self):
+        return self
+
+    async def __anext__(self):
+        if self._index >= len(self._data):
+            raise StopAsyncIteration
+        item = self._data[self._index]
+        self._index += 1
+        return item
+
+
+class MemoryDB:
+    def __init__(self):
+        self._collections = {}
+
+    def __getattr__(self, name):
+        if name not in self._collections:
+            self._collections[name] = MemoryCollection()
+        return self._collections[name]
+
+
+try:
+    from motor.motor_asyncio import AsyncIOMotorClient
+    mongo_url = os.environ.get('MONGO_URL', 'mongodb://localhost:27017/')
+    client = AsyncIOMotorClient(mongo_url, serverSelectionTimeoutMS=5000)
+    db = client[os.environ.get('DB_NAME', 'starsea')]
+    async def check_mongo():
+        try:
+            await client.admin.command('ping')
+            logging.info("Connected to MongoDB")
+        except Exception:
+            logging.warning("MongoDB connection failed, falling back to memory storage")
+            global db
+            db = MemoryDB()
+    import asyncio
+    asyncio.get_event_loop().run_until_complete(check_mongo())
+except Exception:
+    logging.warning("Using memory storage (MongoDB not available)")
+    db = MemoryDB()
 
 app = FastAPI()
 api_router = APIRouter(prefix="/api")
