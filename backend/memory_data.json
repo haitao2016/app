@@ -1,0 +1,1532 @@
+{
+  "saves": [
+    {
+      "player_id": "59ceb4fa-669f-4234-9a5b-86f60882f6e9",
+      "name": "TEST_cdef28",
+      "day": 5,
+      "ai_core_level": 2,
+      "score": 1234,
+      "resources": {
+        "metal": 10,
+        "energy": 5,
+        "blueprint": 1,
+        "ancient_key": 0
+      },
+      "unlocked_tech": [
+        "w1",
+        "w2"
+      ],
+      "season_completed": false,
+      "faction": null,
+      "faction_rep": 0,
+      "alliance_id": null,
+      "completed_quests": [],
+      "bosses_killed": [],
+      "clones": [],
+      "shop_items": [],
+      "updated_at": "2026-06-17T09:53:39.351148+00:00"
+    },
+    {
+      "player_id": "5495e7db-6e42-4a44-ab6b-774131a1268a",
+      "name": "TEST_EXT_0c94b",
+      "day": 12,
+      "ai_core_level": 3,
+      "score": 5500,
+      "resources": {
+        "metal": 50,
+        "energy": 40,
+        "blueprint": 3,
+        "ancient_key": 1
+      },
+      "unlocked_tech": [
+        "w1",
+        "s1",
+        "e1"
+      ],
+      "season_completed": false,
+      "faction": "warband",
+      "faction_rep": 0,
+      "alliance_id": null,
+      "completed_quests": [
+        "q1",
+        "q2"
+      ],
+      "bosses_killed": [
+        "echo"
+      ],
+      "clones": [],
+      "shop_items": [],
+      "updated_at": "2026-06-17T09:53:39.359230+00:00"
+    },
+    {
+      "player_id": "8c70c408-1b5d-477d-ab80-c275d00cf553",
+      "name": "TEST_V3_e1339",
+      "day": 8,
+      "ai_core_level": 2,
+      "score": 3300,
+      "resources": {
+        "metal": 20,
+        "energy": 15,
+        "blueprint": 2,
+        "ancient_key": 0
+      },
+      "unlocked_tech": [
+        "w1"
+      ],
+      "season_completed": false,
+      "faction": "warband",
+      "faction_rep": 75,
+      "alliance_id": "test-alliance-uuid-123",
+      "completed_quests": [
+        "fm1"
+      ],
+      "bosses_killed": [
+        "echo",
+        "swarm"
+      ],
+      "clones": [
+        "clone1",
+        "clone2"
+      ],
+      "shop_items": [],
+      "updated_at": "2026-06-17T09:53:39.378521+00:00"
+    },
+    {
+      "player_id": "54fb1c5b-d668-4241-b747-957b2022c41a",
+      "name": "TEST_SHOP_e36e1",
+      "day": 1,
+      "ai_core_level": 1,
+      "score": 0,
+      "resources": {
+        "metal": 0,
+        "energy": 0,
+        "blueprint": 0,
+        "ancient_key": 0
+      },
+      "unlocked_tech": [],
+      "season_completed": false,
+      "faction": "scholars",
+      "faction_rep": 0,
+      "alliance_id": null,
+      "completed_quests": [],
+      "bosses_killed": [],
+      "clones": [],
+      "shop_items": [
+        "repair_kit",
+        "scope_mk1"
+      ],
+      "updated_at": "2026-06-17T09:53:39.445111+00:00"
+    },
+    {
+      "player_id": "02e3a805-9b76-4761-9a3a-9fd33c8f5a6c",
+      "name": "TEST_ba32c3",
+      "day": 5,
+      "ai_core_level": 2,
+      "score": 1234,
+      "resources": {
+        "metal": 10,
+        "energy": 5,
+        "blueprint": 1,
+        "ancient_key": 0
+      },
+      "unlocked_tech": [
+        "w1",
+        "w2"
+      ],
+      "season_completed": false,
+      "faction": null,
+      "faction_rep": 0,
+      "alliance_id": null,
+      "completed_quests": [],
+      "bosses_killed": [],
+      "clones": [],
+      "shop_items": [],
+      "updated_at": "2026-06-17T09:54:57.080270+00:00"
+    },
+    {
+      "player_id": "b88248fb-20cf-4470-8c55-2fd13b5aa850",
+      "name": "TEST_EXT_f4b56",
+      "day": 12,
+      "ai_core_level": 3,
+      "score": 5500,
+      "resources": {
+        "metal": 50,
+        "energy": 40,
+        "blueprint": 3,
+        "ancient_key": 1
+      },
+      "unlocked_tech": [
+        "w1",
+        "s1",
+        "e1"
+      ],
+      "season_completed": false,
+      "faction": "warband",
+      "faction_rep": 0,
+      "alliance_id": null,
+      "completed_quests": [
+        "q1",
+        "q2"
+      ],
+      "bosses_killed": [
+        "echo"
+      ],
+      "clones": [],
+      "shop_items": [],
+      "updated_at": "2026-06-17T09:54:57.124034+00:00"
+    },
+    {
+      "player_id": "5a9d54e6-981d-4456-ae07-2a26dad72188",
+      "name": "TEST_V3_cf9dc",
+      "day": 8,
+      "ai_core_level": 2,
+      "score": 3300,
+      "resources": {
+        "metal": 20,
+        "energy": 15,
+        "blueprint": 2,
+        "ancient_key": 0
+      },
+      "unlocked_tech": [
+        "w1"
+      ],
+      "season_completed": false,
+      "faction": "warband",
+      "faction_rep": 75,
+      "alliance_id": "test-alliance-uuid-123",
+      "completed_quests": [
+        "fm1"
+      ],
+      "bosses_killed": [
+        "echo",
+        "swarm"
+      ],
+      "clones": [
+        "clone1",
+        "clone2"
+      ],
+      "shop_items": [],
+      "updated_at": "2026-06-17T09:54:57.143166+00:00"
+    },
+    {
+      "player_id": "b1c4dc04-00c7-422f-ba80-ae5447bc5dcf",
+      "name": "TEST_SHOP_6121f",
+      "day": 1,
+      "ai_core_level": 1,
+      "score": 0,
+      "resources": {
+        "metal": 0,
+        "energy": 0,
+        "blueprint": 0,
+        "ancient_key": 0
+      },
+      "unlocked_tech": [],
+      "season_completed": false,
+      "faction": "scholars",
+      "faction_rep": 0,
+      "alliance_id": null,
+      "completed_quests": [],
+      "bosses_killed": [],
+      "clones": [],
+      "shop_items": [
+        "repair_kit",
+        "scope_mk1"
+      ],
+      "updated_at": "2026-06-17T09:54:57.236347+00:00"
+    },
+    {
+      "player_id": "7f68fa44-c783-4f2c-a01e-d1633ac71124",
+      "name": "TEST_faad67",
+      "day": 5,
+      "ai_core_level": 2,
+      "score": 1234,
+      "resources": {
+        "metal": 10,
+        "energy": 5,
+        "blueprint": 1,
+        "ancient_key": 0
+      },
+      "unlocked_tech": [
+        "w1",
+        "w2"
+      ],
+      "season_completed": false,
+      "faction": null,
+      "faction_rep": 0,
+      "alliance_id": null,
+      "completed_quests": [],
+      "bosses_killed": [],
+      "clones": [],
+      "shop_items": [],
+      "updated_at": "2026-06-17T09:55:27.144029+00:00"
+    },
+    {
+      "player_id": "739e78b4-ab1c-43d6-b1de-bcfd2e485210",
+      "name": "TEST_EXT_80f84",
+      "day": 12,
+      "ai_core_level": 3,
+      "score": 5500,
+      "resources": {
+        "metal": 50,
+        "energy": 40,
+        "blueprint": 3,
+        "ancient_key": 1
+      },
+      "unlocked_tech": [
+        "w1",
+        "s1",
+        "e1"
+      ],
+      "season_completed": false,
+      "faction": "warband",
+      "faction_rep": 0,
+      "alliance_id": null,
+      "completed_quests": [
+        "q1",
+        "q2"
+      ],
+      "bosses_killed": [
+        "echo"
+      ],
+      "clones": [],
+      "shop_items": [],
+      "updated_at": "2026-06-17T09:55:27.153060+00:00"
+    },
+    {
+      "player_id": "562b7b9f-1ab9-4e43-9201-5d7a591ba6f4",
+      "name": "TEST_V3_c7cf4",
+      "day": 8,
+      "ai_core_level": 2,
+      "score": 3300,
+      "resources": {
+        "metal": 20,
+        "energy": 15,
+        "blueprint": 2,
+        "ancient_key": 0
+      },
+      "unlocked_tech": [
+        "w1"
+      ],
+      "season_completed": false,
+      "faction": "warband",
+      "faction_rep": 75,
+      "alliance_id": "test-alliance-uuid-123",
+      "completed_quests": [
+        "fm1"
+      ],
+      "bosses_killed": [
+        "echo",
+        "swarm"
+      ],
+      "clones": [
+        "clone1",
+        "clone2"
+      ],
+      "shop_items": [],
+      "updated_at": "2026-06-17T09:55:27.176237+00:00"
+    },
+    {
+      "player_id": "2704662d-e829-4fa1-a682-33301ddb9f57",
+      "name": "TEST_SHOP_ee382",
+      "day": 1,
+      "ai_core_level": 1,
+      "score": 0,
+      "resources": {
+        "metal": 0,
+        "energy": 0,
+        "blueprint": 0,
+        "ancient_key": 0
+      },
+      "unlocked_tech": [],
+      "season_completed": false,
+      "faction": "scholars",
+      "faction_rep": 0,
+      "alliance_id": null,
+      "completed_quests": [],
+      "bosses_killed": [],
+      "clones": [],
+      "shop_items": [
+        "repair_kit",
+        "scope_mk1"
+      ],
+      "updated_at": "2026-06-17T09:55:27.246684+00:00"
+    },
+    {
+      "player_id": "ab905fa4-e179-4cdf-b149-a8264df297d8",
+      "name": "TEST_fb8441",
+      "day": 5,
+      "ai_core_level": 2,
+      "score": 1234,
+      "resources": {
+        "metal": 10,
+        "energy": 5,
+        "blueprint": 1,
+        "ancient_key": 0
+      },
+      "unlocked_tech": [
+        "w1",
+        "w2"
+      ],
+      "season_completed": false,
+      "faction": null,
+      "faction_rep": 0,
+      "alliance_id": null,
+      "completed_quests": [],
+      "bosses_killed": [],
+      "clones": [],
+      "shop_items": [],
+      "updated_at": "2026-06-17T09:56:44.027463+00:00"
+    },
+    {
+      "player_id": "1ddf7003-91df-4532-97c6-e1f9f8c366e0",
+      "name": "TEST_EXT_fb29d",
+      "day": 12,
+      "ai_core_level": 3,
+      "score": 5500,
+      "resources": {
+        "metal": 50,
+        "energy": 40,
+        "blueprint": 3,
+        "ancient_key": 1
+      },
+      "unlocked_tech": [
+        "w1",
+        "s1",
+        "e1"
+      ],
+      "season_completed": false,
+      "faction": "warband",
+      "faction_rep": 0,
+      "alliance_id": null,
+      "completed_quests": [
+        "q1",
+        "q2"
+      ],
+      "bosses_killed": [
+        "echo"
+      ],
+      "clones": [],
+      "shop_items": [],
+      "updated_at": "2026-06-17T09:56:44.035656+00:00"
+    },
+    {
+      "player_id": "0d56b95c-c013-43ba-8c21-84e0016d57d5",
+      "name": "TEST_V3_9ed8e",
+      "day": 8,
+      "ai_core_level": 2,
+      "score": 3300,
+      "resources": {
+        "metal": 20,
+        "energy": 15,
+        "blueprint": 2,
+        "ancient_key": 0
+      },
+      "unlocked_tech": [
+        "w1"
+      ],
+      "season_completed": false,
+      "faction": "warband",
+      "faction_rep": 75,
+      "alliance_id": "test-alliance-uuid-123",
+      "completed_quests": [
+        "fm1"
+      ],
+      "bosses_killed": [
+        "echo",
+        "swarm"
+      ],
+      "clones": [
+        "clone1",
+        "clone2"
+      ],
+      "shop_items": [],
+      "updated_at": "2026-06-17T09:56:44.057130+00:00"
+    },
+    {
+      "player_id": "04bac215-2b4d-4c60-9814-87238f0249b5",
+      "name": "TEST_SHOP_a8f62",
+      "day": 1,
+      "ai_core_level": 1,
+      "score": 0,
+      "resources": {
+        "metal": 0,
+        "energy": 0,
+        "blueprint": 0,
+        "ancient_key": 0
+      },
+      "unlocked_tech": [],
+      "season_completed": false,
+      "faction": "scholars",
+      "faction_rep": 0,
+      "alliance_id": null,
+      "completed_quests": [],
+      "bosses_killed": [],
+      "clones": [],
+      "shop_items": [
+        "repair_kit",
+        "scope_mk1"
+      ],
+      "updated_at": "2026-06-17T09:56:44.125786+00:00"
+    },
+    {
+      "player_id": "01337b1e-c271-4694-8cc0-124c1c1187e2",
+      "name": "TEST_876f5f",
+      "day": 5,
+      "ai_core_level": 2,
+      "score": 1234,
+      "resources": {
+        "metal": 10,
+        "energy": 5,
+        "blueprint": 1,
+        "ancient_key": 0
+      },
+      "unlocked_tech": [
+        "w1",
+        "w2"
+      ],
+      "season_completed": false,
+      "faction": null,
+      "faction_rep": 0,
+      "alliance_id": null,
+      "completed_quests": [],
+      "bosses_killed": [],
+      "clones": [],
+      "shop_items": [],
+      "updated_at": "2026-06-17T09:57:40.075362+00:00"
+    },
+    {
+      "player_id": "7bea558b-3c72-4699-bc3c-e6522ae3e059",
+      "name": "TEST_EXT_cd4b8",
+      "day": 12,
+      "ai_core_level": 3,
+      "score": 5500,
+      "resources": {
+        "metal": 50,
+        "energy": 40,
+        "blueprint": 3,
+        "ancient_key": 1
+      },
+      "unlocked_tech": [
+        "w1",
+        "s1",
+        "e1"
+      ],
+      "season_completed": false,
+      "faction": "warband",
+      "faction_rep": 0,
+      "alliance_id": null,
+      "completed_quests": [
+        "q1",
+        "q2"
+      ],
+      "bosses_killed": [
+        "echo"
+      ],
+      "clones": [],
+      "shop_items": [],
+      "updated_at": "2026-06-17T09:57:40.083969+00:00"
+    },
+    {
+      "player_id": "bc8b6912-bbfc-464d-9c5e-84aaa09cce93",
+      "name": "TEST_V3_aec5f",
+      "day": 8,
+      "ai_core_level": 2,
+      "score": 3300,
+      "resources": {
+        "metal": 20,
+        "energy": 15,
+        "blueprint": 2,
+        "ancient_key": 0
+      },
+      "unlocked_tech": [
+        "w1"
+      ],
+      "season_completed": false,
+      "faction": "warband",
+      "faction_rep": 75,
+      "alliance_id": "test-alliance-uuid-123",
+      "completed_quests": [
+        "fm1"
+      ],
+      "bosses_killed": [
+        "echo",
+        "swarm"
+      ],
+      "clones": [
+        "clone1",
+        "clone2"
+      ],
+      "shop_items": [],
+      "updated_at": "2026-06-17T09:57:40.107315+00:00"
+    },
+    {
+      "player_id": "ff3862de-89b0-4152-8a97-2e8e5a6aa44f",
+      "name": "TEST_SHOP_ecb5f",
+      "day": 1,
+      "ai_core_level": 1,
+      "score": 0,
+      "resources": {
+        "metal": 0,
+        "energy": 0,
+        "blueprint": 0,
+        "ancient_key": 0
+      },
+      "unlocked_tech": [],
+      "season_completed": false,
+      "faction": "scholars",
+      "faction_rep": 0,
+      "alliance_id": null,
+      "completed_quests": [],
+      "bosses_killed": [],
+      "clones": [],
+      "shop_items": [
+        "repair_kit",
+        "scope_mk1"
+      ],
+      "updated_at": "2026-06-17T09:57:40.180083+00:00"
+    },
+    {
+      "player_id": "2b1a483e-7b68-4892-aad5-4221ab375a1e",
+      "name": "TEST_7073bb",
+      "day": 5,
+      "ai_core_level": 2,
+      "score": 1234,
+      "resources": {
+        "metal": 10,
+        "energy": 5,
+        "blueprint": 1,
+        "ancient_key": 0
+      },
+      "unlocked_tech": [
+        "w1",
+        "w2"
+      ],
+      "season_completed": false,
+      "faction": null,
+      "faction_rep": 0,
+      "alliance_id": null,
+      "completed_quests": [],
+      "bosses_killed": [],
+      "clones": [],
+      "shop_items": [],
+      "updated_at": "2026-06-17T09:59:19.577687+00:00"
+    },
+    {
+      "player_id": "5bd621c8-b3c5-4793-aa37-9240157f5faa",
+      "name": "TEST_EXT_5b0a2",
+      "day": 12,
+      "ai_core_level": 3,
+      "score": 5500,
+      "resources": {
+        "metal": 50,
+        "energy": 40,
+        "blueprint": 3,
+        "ancient_key": 1
+      },
+      "unlocked_tech": [
+        "w1",
+        "s1",
+        "e1"
+      ],
+      "season_completed": false,
+      "faction": "warband",
+      "faction_rep": 0,
+      "alliance_id": null,
+      "completed_quests": [
+        "q1",
+        "q2"
+      ],
+      "bosses_killed": [
+        "echo"
+      ],
+      "clones": [],
+      "shop_items": [],
+      "updated_at": "2026-06-17T09:59:19.586232+00:00"
+    },
+    {
+      "player_id": "d8624a55-23ea-4d52-8230-55c3416bc55b",
+      "name": "TEST_V3_e3f43",
+      "day": 8,
+      "ai_core_level": 2,
+      "score": 3300,
+      "resources": {
+        "metal": 20,
+        "energy": 15,
+        "blueprint": 2,
+        "ancient_key": 0
+      },
+      "unlocked_tech": [
+        "w1"
+      ],
+      "season_completed": false,
+      "faction": "warband",
+      "faction_rep": 75,
+      "alliance_id": "test-alliance-uuid-123",
+      "completed_quests": [
+        "fm1"
+      ],
+      "bosses_killed": [
+        "echo",
+        "swarm"
+      ],
+      "clones": [
+        "clone1",
+        "clone2"
+      ],
+      "shop_items": [],
+      "updated_at": "2026-06-17T09:59:19.611032+00:00"
+    },
+    {
+      "player_id": "cfc09afc-af6f-46ef-95bf-0f4895484823",
+      "name": "TEST_SHOP_885c7",
+      "day": 1,
+      "ai_core_level": 1,
+      "score": 0,
+      "resources": {
+        "metal": 0,
+        "energy": 0,
+        "blueprint": 0,
+        "ancient_key": 0
+      },
+      "unlocked_tech": [],
+      "season_completed": false,
+      "faction": "scholars",
+      "faction_rep": 0,
+      "alliance_id": null,
+      "completed_quests": [],
+      "bosses_killed": [],
+      "clones": [],
+      "shop_items": [
+        "repair_kit",
+        "scope_mk1"
+      ],
+      "updated_at": "2026-06-17T09:59:19.684431+00:00"
+    }
+  ],
+  "leaderboard": [
+    {
+      "name": "TEST_LB_4bf4c",
+      "score": 9999,
+      "day": 30,
+      "ai_core_level": 3,
+      "season_completed": true,
+      "faction": null,
+      "is_pvp": false,
+      "pvp_win": false,
+      "pvp_kills": 0,
+      "is_raid": false,
+      "raid_win": false,
+      "submitted_at": "2026-06-17T09:53:39.364062+00:00"
+    },
+    {
+      "name": "TEST_PVP_d9c3c",
+      "score": 4200,
+      "day": 1,
+      "ai_core_level": 2,
+      "season_completed": false,
+      "faction": "scholars",
+      "is_pvp": true,
+      "pvp_win": true,
+      "pvp_kills": 7,
+      "is_raid": false,
+      "raid_win": false,
+      "submitted_at": "2026-06-17T09:53:39.368805+00:00"
+    },
+    {
+      "name": "TEST_NPVP_329f6",
+      "score": 100,
+      "day": 10,
+      "ai_core_level": 2,
+      "season_completed": false,
+      "faction": "merchants",
+      "is_pvp": false,
+      "pvp_win": false,
+      "pvp_kills": 0,
+      "is_raid": false,
+      "raid_win": false,
+      "submitted_at": "2026-06-17T09:53:39.373731+00:00"
+    },
+    {
+      "name": "TEST_FS_7a471",
+      "score": 1500,
+      "day": 5,
+      "ai_core_level": 2,
+      "season_completed": true,
+      "faction": "warband",
+      "is_pvp": true,
+      "pvp_win": false,
+      "pvp_kills": 2,
+      "is_raid": false,
+      "raid_win": false,
+      "submitted_at": "2026-06-17T09:53:39.433667+00:00"
+    },
+    {
+      "name": "TEST_FS_e808c",
+      "score": 2500,
+      "day": 5,
+      "ai_core_level": 2,
+      "season_completed": true,
+      "faction": "warband",
+      "is_pvp": true,
+      "pvp_win": false,
+      "pvp_kills": 5,
+      "is_raid": false,
+      "raid_win": false,
+      "submitted_at": "2026-06-17T09:53:39.435804+00:00"
+    },
+    {
+      "name": "TEST_FS_71d9f",
+      "score": 3000,
+      "day": 5,
+      "ai_core_level": 2,
+      "season_completed": true,
+      "faction": "scholars",
+      "is_pvp": false,
+      "pvp_win": false,
+      "pvp_kills": 0,
+      "is_raid": false,
+      "raid_win": false,
+      "submitted_at": "2026-06-17T09:53:39.437899+00:00"
+    },
+    {
+      "name": "TEST_FS_a065a",
+      "score": 1200,
+      "day": 5,
+      "ai_core_level": 2,
+      "season_completed": true,
+      "faction": "merchants",
+      "is_pvp": true,
+      "pvp_win": false,
+      "pvp_kills": 1,
+      "is_raid": false,
+      "raid_win": false,
+      "submitted_at": "2026-06-17T09:53:39.439919+00:00"
+    },
+    {
+      "name": "TEST_LB_7b57f",
+      "score": 9999,
+      "day": 30,
+      "ai_core_level": 3,
+      "season_completed": true,
+      "faction": null,
+      "is_pvp": false,
+      "pvp_win": false,
+      "pvp_kills": 0,
+      "is_raid": false,
+      "raid_win": false,
+      "submitted_at": "2026-06-17T09:54:57.128781+00:00"
+    },
+    {
+      "name": "TEST_PVP_faed0",
+      "score": 4200,
+      "day": 1,
+      "ai_core_level": 2,
+      "season_completed": false,
+      "faction": "scholars",
+      "is_pvp": true,
+      "pvp_win": true,
+      "pvp_kills": 7,
+      "is_raid": false,
+      "raid_win": false,
+      "submitted_at": "2026-06-17T09:54:57.133620+00:00"
+    },
+    {
+      "name": "TEST_NPVP_f0a3b",
+      "score": 100,
+      "day": 10,
+      "ai_core_level": 2,
+      "season_completed": false,
+      "faction": "merchants",
+      "is_pvp": false,
+      "pvp_win": false,
+      "pvp_kills": 0,
+      "is_raid": false,
+      "raid_win": false,
+      "submitted_at": "2026-06-17T09:54:57.138390+00:00"
+    },
+    {
+      "name": "TEST_FS_5ad28",
+      "score": 1500,
+      "day": 5,
+      "ai_core_level": 2,
+      "season_completed": true,
+      "faction": "warband",
+      "is_pvp": true,
+      "pvp_win": false,
+      "pvp_kills": 2,
+      "is_raid": false,
+      "raid_win": false,
+      "submitted_at": "2026-06-17T09:54:57.226347+00:00"
+    },
+    {
+      "name": "TEST_FS_f7973",
+      "score": 2500,
+      "day": 5,
+      "ai_core_level": 2,
+      "season_completed": true,
+      "faction": "warband",
+      "is_pvp": true,
+      "pvp_win": false,
+      "pvp_kills": 5,
+      "is_raid": false,
+      "raid_win": false,
+      "submitted_at": "2026-06-17T09:54:57.228147+00:00"
+    },
+    {
+      "name": "TEST_FS_16ba8",
+      "score": 3000,
+      "day": 5,
+      "ai_core_level": 2,
+      "season_completed": true,
+      "faction": "scholars",
+      "is_pvp": false,
+      "pvp_win": false,
+      "pvp_kills": 0,
+      "is_raid": false,
+      "raid_win": false,
+      "submitted_at": "2026-06-17T09:54:57.229987+00:00"
+    },
+    {
+      "name": "TEST_FS_c157b",
+      "score": 1200,
+      "day": 5,
+      "ai_core_level": 2,
+      "season_completed": true,
+      "faction": "merchants",
+      "is_pvp": true,
+      "pvp_win": false,
+      "pvp_kills": 1,
+      "is_raid": false,
+      "raid_win": false,
+      "submitted_at": "2026-06-17T09:54:57.231750+00:00"
+    },
+    {
+      "name": "TEST_LB_2f879",
+      "score": 9999,
+      "day": 30,
+      "ai_core_level": 3,
+      "season_completed": true,
+      "faction": null,
+      "is_pvp": false,
+      "pvp_win": false,
+      "pvp_kills": 0,
+      "is_raid": false,
+      "raid_win": false,
+      "submitted_at": "2026-06-17T09:55:27.158574+00:00"
+    },
+    {
+      "name": "TEST_PVP_91a76",
+      "score": 4200,
+      "day": 1,
+      "ai_core_level": 2,
+      "season_completed": false,
+      "faction": "scholars",
+      "is_pvp": true,
+      "pvp_win": true,
+      "pvp_kills": 7,
+      "is_raid": false,
+      "raid_win": false,
+      "submitted_at": "2026-06-17T09:55:27.164408+00:00"
+    },
+    {
+      "name": "TEST_NPVP_c9f97",
+      "score": 100,
+      "day": 10,
+      "ai_core_level": 2,
+      "season_completed": false,
+      "faction": "merchants",
+      "is_pvp": false,
+      "pvp_win": false,
+      "pvp_kills": 0,
+      "is_raid": false,
+      "raid_win": false,
+      "submitted_at": "2026-06-17T09:55:27.170352+00:00"
+    },
+    {
+      "name": "TEST_FS_1bb18",
+      "score": 1500,
+      "day": 5,
+      "ai_core_level": 2,
+      "season_completed": true,
+      "faction": "warband",
+      "is_pvp": true,
+      "pvp_win": false,
+      "pvp_kills": 2,
+      "is_raid": false,
+      "raid_win": false,
+      "submitted_at": "2026-06-17T09:55:27.234275+00:00"
+    },
+    {
+      "name": "TEST_FS_3e65c",
+      "score": 2500,
+      "day": 5,
+      "ai_core_level": 2,
+      "season_completed": true,
+      "faction": "warband",
+      "is_pvp": true,
+      "pvp_win": false,
+      "pvp_kills": 5,
+      "is_raid": false,
+      "raid_win": false,
+      "submitted_at": "2026-06-17T09:55:27.236467+00:00"
+    },
+    {
+      "name": "TEST_FS_82a5d",
+      "score": 3000,
+      "day": 5,
+      "ai_core_level": 2,
+      "season_completed": true,
+      "faction": "scholars",
+      "is_pvp": false,
+      "pvp_win": false,
+      "pvp_kills": 0,
+      "is_raid": false,
+      "raid_win": false,
+      "submitted_at": "2026-06-17T09:55:27.238843+00:00"
+    },
+    {
+      "name": "TEST_FS_32df6",
+      "score": 1200,
+      "day": 5,
+      "ai_core_level": 2,
+      "season_completed": true,
+      "faction": "merchants",
+      "is_pvp": true,
+      "pvp_win": false,
+      "pvp_kills": 1,
+      "is_raid": false,
+      "raid_win": false,
+      "submitted_at": "2026-06-17T09:55:27.241127+00:00"
+    },
+    {
+      "name": "TEST_LB_7242d",
+      "score": 9999,
+      "day": 30,
+      "ai_core_level": 3,
+      "season_completed": true,
+      "faction": null,
+      "is_pvp": false,
+      "pvp_win": false,
+      "pvp_kills": 0,
+      "is_raid": false,
+      "raid_win": false,
+      "submitted_at": "2026-06-17T09:56:44.040594+00:00"
+    },
+    {
+      "name": "TEST_PVP_9d76b",
+      "score": 4200,
+      "day": 1,
+      "ai_core_level": 2,
+      "season_completed": false,
+      "faction": "scholars",
+      "is_pvp": true,
+      "pvp_win": true,
+      "pvp_kills": 7,
+      "is_raid": false,
+      "raid_win": false,
+      "submitted_at": "2026-06-17T09:56:44.046017+00:00"
+    },
+    {
+      "name": "TEST_NPVP_5db3a",
+      "score": 100,
+      "day": 10,
+      "ai_core_level": 2,
+      "season_completed": false,
+      "faction": "merchants",
+      "is_pvp": false,
+      "pvp_win": false,
+      "pvp_kills": 0,
+      "is_raid": false,
+      "raid_win": false,
+      "submitted_at": "2026-06-17T09:56:44.051368+00:00"
+    },
+    {
+      "name": "TEST_FS_19716",
+      "score": 1500,
+      "day": 5,
+      "ai_core_level": 2,
+      "season_completed": true,
+      "faction": "warband",
+      "is_pvp": true,
+      "pvp_win": false,
+      "pvp_kills": 2,
+      "is_raid": false,
+      "raid_win": false,
+      "submitted_at": "2026-06-17T09:56:44.114954+00:00"
+    },
+    {
+      "name": "TEST_FS_d6cb1",
+      "score": 2500,
+      "day": 5,
+      "ai_core_level": 2,
+      "season_completed": true,
+      "faction": "warband",
+      "is_pvp": true,
+      "pvp_win": false,
+      "pvp_kills": 5,
+      "is_raid": false,
+      "raid_win": false,
+      "submitted_at": "2026-06-17T09:56:44.116859+00:00"
+    },
+    {
+      "name": "TEST_FS_92483",
+      "score": 3000,
+      "day": 5,
+      "ai_core_level": 2,
+      "season_completed": true,
+      "faction": "scholars",
+      "is_pvp": false,
+      "pvp_win": false,
+      "pvp_kills": 0,
+      "is_raid": false,
+      "raid_win": false,
+      "submitted_at": "2026-06-17T09:56:44.118838+00:00"
+    },
+    {
+      "name": "TEST_FS_c74c1",
+      "score": 1200,
+      "day": 5,
+      "ai_core_level": 2,
+      "season_completed": true,
+      "faction": "merchants",
+      "is_pvp": true,
+      "pvp_win": false,
+      "pvp_kills": 1,
+      "is_raid": false,
+      "raid_win": false,
+      "submitted_at": "2026-06-17T09:56:44.120700+00:00"
+    },
+    {
+      "name": "TEST_LB_36a9f",
+      "score": 9999,
+      "day": 30,
+      "ai_core_level": 3,
+      "season_completed": true,
+      "faction": null,
+      "is_pvp": false,
+      "pvp_win": false,
+      "pvp_kills": 0,
+      "is_raid": false,
+      "raid_win": false,
+      "submitted_at": "2026-06-17T09:57:40.089298+00:00"
+    },
+    {
+      "name": "TEST_PVP_af052",
+      "score": 4200,
+      "day": 1,
+      "ai_core_level": 2,
+      "season_completed": false,
+      "faction": "scholars",
+      "is_pvp": true,
+      "pvp_win": true,
+      "pvp_kills": 7,
+      "is_raid": false,
+      "raid_win": false,
+      "submitted_at": "2026-06-17T09:57:40.095312+00:00"
+    },
+    {
+      "name": "TEST_NPVP_425d3",
+      "score": 100,
+      "day": 10,
+      "ai_core_level": 2,
+      "season_completed": false,
+      "faction": "merchants",
+      "is_pvp": false,
+      "pvp_win": false,
+      "pvp_kills": 0,
+      "is_raid": false,
+      "raid_win": false,
+      "submitted_at": "2026-06-17T09:57:40.101309+00:00"
+    },
+    {
+      "name": "TEST_FS_6b678",
+      "score": 1500,
+      "day": 5,
+      "ai_core_level": 2,
+      "season_completed": true,
+      "faction": "warband",
+      "is_pvp": true,
+      "pvp_win": false,
+      "pvp_kills": 2,
+      "is_raid": false,
+      "raid_win": false,
+      "submitted_at": "2026-06-17T09:57:40.168085+00:00"
+    },
+    {
+      "name": "TEST_FS_734d5",
+      "score": 2500,
+      "day": 5,
+      "ai_core_level": 2,
+      "season_completed": true,
+      "faction": "warband",
+      "is_pvp": true,
+      "pvp_win": false,
+      "pvp_kills": 5,
+      "is_raid": false,
+      "raid_win": false,
+      "submitted_at": "2026-06-17T09:57:40.170301+00:00"
+    },
+    {
+      "name": "TEST_FS_5ce30",
+      "score": 3000,
+      "day": 5,
+      "ai_core_level": 2,
+      "season_completed": true,
+      "faction": "scholars",
+      "is_pvp": false,
+      "pvp_win": false,
+      "pvp_kills": 0,
+      "is_raid": false,
+      "raid_win": false,
+      "submitted_at": "2026-06-17T09:57:40.172490+00:00"
+    },
+    {
+      "name": "TEST_FS_3d76b",
+      "score": 1200,
+      "day": 5,
+      "ai_core_level": 2,
+      "season_completed": true,
+      "faction": "merchants",
+      "is_pvp": true,
+      "pvp_win": false,
+      "pvp_kills": 1,
+      "is_raid": false,
+      "raid_win": false,
+      "submitted_at": "2026-06-17T09:57:40.174699+00:00"
+    },
+    {
+      "name": "TEST_LB_0fd8b",
+      "score": 9999,
+      "day": 30,
+      "ai_core_level": 3,
+      "season_completed": true,
+      "faction": null,
+      "is_pvp": false,
+      "pvp_win": false,
+      "pvp_kills": 0,
+      "is_raid": false,
+      "raid_win": false,
+      "submitted_at": "2026-06-17T09:59:19.591550+00:00"
+    },
+    {
+      "name": "TEST_PVP_023c9",
+      "score": 4200,
+      "day": 1,
+      "ai_core_level": 2,
+      "season_completed": false,
+      "faction": "scholars",
+      "is_pvp": true,
+      "pvp_win": true,
+      "pvp_kills": 7,
+      "is_raid": false,
+      "raid_win": false,
+      "submitted_at": "2026-06-17T09:59:19.598491+00:00"
+    },
+    {
+      "name": "TEST_NPVP_a3c1f",
+      "score": 100,
+      "day": 10,
+      "ai_core_level": 2,
+      "season_completed": false,
+      "faction": "merchants",
+      "is_pvp": false,
+      "pvp_win": false,
+      "pvp_kills": 0,
+      "is_raid": false,
+      "raid_win": false,
+      "submitted_at": "2026-06-17T09:59:19.604742+00:00"
+    },
+    {
+      "name": "TEST_FS_498bd",
+      "score": 1500,
+      "day": 5,
+      "ai_core_level": 2,
+      "season_completed": true,
+      "faction": "warband",
+      "is_pvp": true,
+      "pvp_win": false,
+      "pvp_kills": 2,
+      "is_raid": false,
+      "raid_win": false,
+      "submitted_at": "2026-06-17T09:59:19.670871+00:00"
+    },
+    {
+      "name": "TEST_FS_4171d",
+      "score": 2500,
+      "day": 5,
+      "ai_core_level": 2,
+      "season_completed": true,
+      "faction": "warband",
+      "is_pvp": true,
+      "pvp_win": false,
+      "pvp_kills": 5,
+      "is_raid": false,
+      "raid_win": false,
+      "submitted_at": "2026-06-17T09:59:19.673372+00:00"
+    },
+    {
+      "name": "TEST_FS_52892",
+      "score": 3000,
+      "day": 5,
+      "ai_core_level": 2,
+      "season_completed": true,
+      "faction": "scholars",
+      "is_pvp": false,
+      "pvp_win": false,
+      "pvp_kills": 0,
+      "is_raid": false,
+      "raid_win": false,
+      "submitted_at": "2026-06-17T09:59:19.675875+00:00"
+    },
+    {
+      "name": "TEST_FS_e5b3e",
+      "score": 1200,
+      "day": 5,
+      "ai_core_level": 2,
+      "season_completed": true,
+      "faction": "merchants",
+      "is_pvp": true,
+      "pvp_win": false,
+      "pvp_kills": 1,
+      "is_raid": false,
+      "raid_win": false,
+      "submitted_at": "2026-06-17T09:59:19.678485+00:00"
+    }
+  ],
+  "alliances": [
+    {
+      "id": "54848a9b-ab74-40e6-95ba-c8042267c9a0",
+      "name": "TEST_ALL_6106b",
+      "motto": "为了星海",
+      "faction": "warband",
+      "founder_id": "pioneer-a0cfdf",
+      "founder_name": "Pioneer",
+      "members": [
+        {
+          "id": "pioneer-a0cfdf",
+          "name": "Pioneer",
+          "contribution": 10
+        },
+        {
+          "id": "tester-ec44e4",
+          "name": "Tester",
+          "contribution": 31
+        }
+      ],
+      "total_contribution": 41,
+      "created_at": "2026-06-17T09:53:39.383257+00:00"
+    },
+    {
+      "id": "c1025e47-133b-4a38-9b75-bb9eb1b340de",
+      "name": "TEST_ALL2_e6b70",
+      "motto": "",
+      "faction": null,
+      "founder_id": "founder-c084c2",
+      "founder_name": "F1",
+      "members": [
+        {
+          "id": "founder-c084c2",
+          "name": "F1",
+          "contribution": 0
+        }
+      ],
+      "total_contribution": 0,
+      "created_at": "2026-06-17T09:53:39.405009+00:00"
+    },
+    {
+      "id": "bcc4a9a2-add1-469d-a52d-0b26ade5531f",
+      "name": "TEST_ALL_b9e25",
+      "motto": "为了星海",
+      "faction": "warband",
+      "founder_id": "pioneer-0af340",
+      "founder_name": "Pioneer",
+      "members": [
+        {
+          "id": "pioneer-0af340",
+          "name": "Pioneer",
+          "contribution": 10
+        },
+        {
+          "id": "tester-188605",
+          "name": "Tester",
+          "contribution": 31
+        }
+      ],
+      "total_contribution": 41,
+      "created_at": "2026-06-17T09:54:57.147734+00:00"
+    },
+    {
+      "id": "7a01da22-8e19-4a01-b480-ea2130f86515",
+      "name": "TEST_ALL2_f6ed9",
+      "motto": "",
+      "faction": null,
+      "founder_id": "founder-087ee9",
+      "founder_name": "F1",
+      "members": [
+        {
+          "id": "founder-087ee9",
+          "name": "F1",
+          "contribution": 0
+        }
+      ],
+      "total_contribution": 0,
+      "created_at": "2026-06-17T09:54:57.178682+00:00"
+    },
+    {
+      "id": "046d96e4-608d-4842-be25-8eb80bd01650",
+      "name": "TEST_ALL_dd277",
+      "motto": "为了星海",
+      "faction": "warband",
+      "founder_id": "pioneer-fa5d0b",
+      "founder_name": "Pioneer",
+      "members": [
+        {
+          "id": "pioneer-fa5d0b",
+          "name": "Pioneer",
+          "contribution": 10
+        },
+        {
+          "id": "tester-63741d",
+          "name": "Tester",
+          "contribution": 31
+        }
+      ],
+      "total_contribution": 41,
+      "created_at": "2026-06-17T09:55:27.181730+00:00"
+    },
+    {
+      "id": "3ac17a44-de69-4d4d-8d32-571670853671",
+      "name": "TEST_ALL2_35a39",
+      "motto": "",
+      "faction": null,
+      "founder_id": "founder-568bb5",
+      "founder_name": "F1",
+      "members": [
+        {
+          "id": "founder-568bb5",
+          "name": "F1",
+          "contribution": 0
+        }
+      ],
+      "total_contribution": 0,
+      "created_at": "2026-06-17T09:55:27.205674+00:00"
+    },
+    {
+      "id": "6a05440b-0e71-45ae-87f9-73ade87030e2",
+      "name": "TEST_ALL_99e83",
+      "motto": "为了星海",
+      "faction": "warband",
+      "founder_id": "pioneer-520aec",
+      "founder_name": "Pioneer",
+      "members": [
+        {
+          "id": "pioneer-520aec",
+          "name": "Pioneer",
+          "contribution": 10
+        },
+        {
+          "id": "tester-767de8",
+          "name": "Tester",
+          "contribution": 31
+        }
+      ],
+      "total_contribution": 41,
+      "created_at": "2026-06-17T09:56:44.062855+00:00"
+    },
+    {
+      "id": "41aad5b6-9e0e-4fa8-acd2-34574b3805b3",
+      "name": "TEST_ALL2_ad359",
+      "motto": "",
+      "faction": null,
+      "founder_id": "founder-9b2a96",
+      "founder_name": "F1",
+      "members": [
+        {
+          "id": "founder-9b2a96",
+          "name": "F1",
+          "contribution": 0
+        }
+      ],
+      "total_contribution": 0,
+      "created_at": "2026-06-17T09:56:44.084168+00:00"
+    },
+    {
+      "id": "bfc96a12-a050-4a67-a084-00a11d4db775",
+      "name": "TEST_ALL_c68c8",
+      "motto": "为了星海",
+      "faction": "warband",
+      "founder_id": "pioneer-8eac49",
+      "founder_name": "Pioneer",
+      "members": [
+        {
+          "id": "pioneer-8eac49",
+          "name": "Pioneer",
+          "contribution": 10
+        },
+        {
+          "id": "tester-2bbcec",
+          "name": "Tester",
+          "contribution": 31
+        }
+      ],
+      "total_contribution": 41,
+      "created_at": "2026-06-17T09:57:40.112535+00:00"
+    },
+    {
+      "id": "d905388a-f8f8-471a-ab68-5047712a808f",
+      "name": "TEST_ALL2_ad8e1",
+      "motto": "",
+      "faction": null,
+      "founder_id": "founder-fe44c9",
+      "founder_name": "F1",
+      "members": [
+        {
+          "id": "founder-fe44c9",
+          "name": "F1",
+          "contribution": 0
+        }
+      ],
+      "total_contribution": 0,
+      "created_at": "2026-06-17T09:57:40.136679+00:00"
+    },
+    {
+      "id": "dbb9f4ea-00f4-462f-ac68-3be8edb81bb3",
+      "name": "TEST_ALL_1910a",
+      "motto": "为了星海",
+      "faction": "warband",
+      "founder_id": "pioneer-84d943",
+      "founder_name": "Pioneer",
+      "members": [
+        {
+          "id": "pioneer-84d943",
+          "name": "Pioneer",
+          "contribution": 10
+        },
+        {
+          "id": "tester-f8bb9d",
+          "name": "Tester",
+          "contribution": 31
+        }
+      ],
+      "total_contribution": 41,
+      "created_at": "2026-06-17T09:59:19.616265+00:00"
+    },
+    {
+      "id": "1d32aae2-faa0-4487-b44f-1406522883b5",
+      "name": "TEST_ALL2_538d0",
+      "motto": "",
+      "faction": null,
+      "founder_id": "founder-038e04",
+      "founder_name": "F1",
+      "members": [
+        {
+          "id": "founder-038e04",
+          "name": "F1",
+          "contribution": 0
+        }
+      ],
+      "total_contribution": 0,
+      "created_at": "2026-06-17T09:59:19.640264+00:00"
+    }
+  ]
+}
