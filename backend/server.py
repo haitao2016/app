@@ -98,19 +98,98 @@ class MemoryCollection:
                         filtered.append(doc)
                 docs = filtered
             elif '$group' in stage:
-                group_by = stage['$group']['_id']
+                group_spec = stage['$group']
+                group_by_expr = group_spec['_id']
+
+                # Helper to resolve field references like "$faction"
+                def resolve_field(expr, doc):
+                    if isinstance(expr, str) and expr.startswith('$'):
+                        field_name = expr[1:]  # Remove "$" prefix
+                        return doc.get(field_name)
+                    elif isinstance(expr, dict):
+                        # Handle expressions like {"$cond": [...]}
+                        for op, args in expr.items():
+                            if op == '$cond':
+                                # $cond: [condition, true_val, false_val]
+                                if isinstance(args, list) and len(args) == 3:
+                                    condition, true_val, false_val = args
+                                    cond_result = resolve_field(condition, doc)
+                                    if cond_result:
+                                        return resolve_field(true_val, doc)
+                                    else:
+                                        return resolve_field(false_val, doc)
+                        # If no recognized operator, return None
+                        return None
+                    else:
+                        # Return literal value (number, string, etc.)
+                        return expr
+
                 groups = {}
                 for doc in docs:
-                    key = doc.get(group_by)
+                    # Resolve the grouping key
+                    key = resolve_field(group_by_expr, doc)
+
                     if key not in groups:
-                        groups[key] = {'_id': key, 'total_score': 0, 'max_score': 0, 'members': [], 'completed': 0, 'kills': 0}
-                    groups[key]['total_score'] += doc.get('score', 0)
-                    groups[key]['max_score'] = max(groups[key]['max_score'], doc.get('score', 0))
-                    if doc.get('name') and doc['name'] not in groups[key]['members']:
-                        groups[key]['members'].append(doc['name'])
-                    if doc.get('season_completed'):
-                        groups[key]['completed'] += 1
-                    groups[key]['kills'] += doc.get('pvp_kills', 0)
+                        # Initialize group with _id
+                        groups[key] = {'_id': key}
+                        # Initialize accumulators based on $group spec
+                        for field, expr in group_spec.items():
+                            if field == '_id':
+                                continue
+                            if isinstance(expr, dict):
+                                for op in expr:
+                                    if op == '$sum':
+                                        groups[key][field] = 0
+                                    elif op == '$max':
+                                        groups[key][field] = 0
+                                    elif op == '$min':
+                                        groups[key][field] = float('inf')
+                                    elif op == '$addToSet':
+                                        groups[key][field] = []
+                                    elif op == '$push':
+                                        groups[key][field] = []
+                                    elif op == '$first':
+                                        groups[key][field] = None
+                                    elif op == '$last':
+                                        groups[key][field] = None
+
+                    # Apply accumulators
+                    for field, expr in group_spec.items():
+                        if field == '_id':
+                            continue
+                        if isinstance(expr, dict):
+                            for op, arg in expr.items():
+                                if op == '$sum':
+                                    # $sum can be a field reference or a nested expression
+                                    if isinstance(arg, dict):
+                                        value = resolve_field(arg, doc)
+                                    elif isinstance(arg, str) and arg.startswith('$'):
+                                        value = resolve_field(arg, doc)
+                                    else:
+                                        value = arg
+                                    groups[key][field] += (value or 0)
+                                elif op == '$max':
+                                    value = resolve_field(arg, doc) if isinstance(arg, str) else arg
+                                    if value is not None:
+                                        groups[key][field] = max(groups[key][field], value)
+                                elif op == '$min':
+                                    value = resolve_field(arg, doc) if isinstance(arg, str) else arg
+                                    if value is not None:
+                                        groups[key][field] = min(groups[key][field], value)
+                                elif op == '$addToSet':
+                                    value = resolve_field(arg, doc) if isinstance(arg, str) else arg
+                                    if value is not None and value not in groups[key][field]:
+                                        groups[key][field].append(value)
+                                elif op == '$push':
+                                    value = resolve_field(arg, doc) if isinstance(arg, str) else arg
+                                    if value is not None:
+                                        groups[key][field].append(value)
+                                elif op == '$first':
+                                    if groups[key][field] is None:
+                                        groups[key][field] = resolve_field(arg, doc) if isinstance(arg, str) else arg
+                                elif op == '$last':
+                                    groups[key][field] = resolve_field(arg, doc) if isinstance(arg, str) else arg
+
                 docs = list(groups.values())
         return AggregateCursor(docs)
 
