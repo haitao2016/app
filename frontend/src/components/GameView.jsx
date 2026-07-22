@@ -66,6 +66,7 @@ export default function GameView({ name, initialSave, playerId, setPlayerId, onS
     const game = new Game(canvas, {
       name,
       ownedTech: initialSave?.unlocked_tech || ['w1'],
+      shopItems: shopOwned,
       factionId: pvpMode || raidMode ? null : factionId,
       pvpMode,
       pvpOpponent,
@@ -299,7 +300,11 @@ export default function GameView({ name, initialSave, playerId, setPlayerId, onS
     if (!g) return;
     if ((g.factionRep || 0) < item.cost) { g.toast('声望不足', '#ff3a5c'); return; }
     g.factionRep -= item.cost;
-    setShopOwned((prev) => [...prev, item.id]);
+    const next = [...shopOwned, item.id];
+    setShopOwned(next);
+    g.shopItems = next;
+    g.recomputeStats();
+    g.applyStatsToPlayer(false);
     g.toast(`已解锁 ${item.name}`, '#ffb84d');
     SFX.sfxLevelUp();
   };

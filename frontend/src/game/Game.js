@@ -2,6 +2,7 @@
 import { techStats } from './tech';
 import { BOSS_DEFS } from './quests';
 import { getFaction } from './factions';
+import { computeShopBonuses } from './shop';
 import * as SFX from './audio';
 
 const TAU = Math.PI * 2;
@@ -79,6 +80,9 @@ export class Game {
     this.clones = []; // each {kind, x, y, vx, vy, angle, fireCd, hp, hpMax}
     this.cloneMax = 3;
 
+    // Shop items (REP purchases)
+    this.shopItems = opts.shopItems || [];
+
     // Owned tech & derived stats
     this.owned = [...(opts.ownedTech || ['w1'])];
     this.recomputeStats();
@@ -137,7 +141,17 @@ export class Game {
       if (b.blueprintMul) this.stats.factionBlueprintMul = b.blueprintMul;
       if (b.hijackBlueprint) this.stats.factionHijackBlueprint = b.hijackBlueprint;
     }
-    // Apply relay station auras (if any nearby - applied per-frame, here just baseline)
+    // Apply shop bonuses from REP purchases
+    if (this.shopItems && this.shopItems.length > 0) {
+      const sb = computeShopBonuses(this.shopItems);
+      this.stats.dmgMul *= sb.dmgMul;
+      this.stats.speedMul *= sb.speedMul;
+      this.stats.factionBlueprintMul = (this.stats.factionBlueprintMul || 1) * sb.blueprintMul;
+      this.stats.blueprintBonus += sb.blueprintBonus;
+      this.stats.hijackRange = Math.round(this.stats.hijackRange * sb.hijackRangeMul);
+      this.stats.shieldMax += sb.shieldBonus;
+      this.cloneMax = 3 + sb.cloneMaxBonus;
+    }
   }
 
   applyStatsToPlayer(reset) {
@@ -754,6 +768,10 @@ export class Game {
     if (this.keys['s'] || this.keys['arrowdown']) ay += 1;
     if (this.keys['a'] || this.keys['arrowleft']) ax -= 1;
     if (this.keys['d'] || this.keys['arrowright']) ax += 1;
+    if (this.virtualMove.x || this.virtualMove.y) {
+      ax += this.virtualMove.x;
+      ay += this.virtualMove.y;
+    }
     const m = Math.hypot(ax, ay) || 1;
     this.player.vx = (ax / m) * speed;
     this.player.vy = (ay / m) * speed;
@@ -914,6 +932,8 @@ export class Game {
   killEnemy(e) {
     e.dead = true;
     this.score += e.cfg.score;
+    this.stats_lifetime.kills = (this.stats_lifetime.kills || 0) + 1;
+    if (this.factionId) this.factionRep = (this.factionRep || 0) + (e.kind === 'boss' ? 15 : e.kind === 'guard' ? 3 : e.kind === 'aberration' ? 2 : 1);
     if (this.pvpMode) this.pvpKills += 1;
     for (let i = 0; i < 18; i++) this.spark(e.x, e.y, e.cfg.color);
     // Boss kill - record + drops
